@@ -9,9 +9,9 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: "pip"
@@ -27,7 +27,7 @@ jobs:
           ruff format --check .
 
       - name: Run pytest suite
-        run: pytest -v
+        run: python -m pytest -v
 
       - name: Run offline benchmark smoke check
         run: python scripts/benchmark.py --offline-mock
@@ -35,7 +35,7 @@ jobs:
   docker-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Build lean production Docker image
         run: docker build -t indic-empathy-ai:ci .
