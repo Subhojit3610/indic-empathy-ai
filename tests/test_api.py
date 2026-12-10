@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.memory import read_memory_stats
 from app.text_utils import l2_normalize
 from scripts import train_classifier
 from tests.conftest import FakeAsyncRedis
@@ -51,6 +52,9 @@ def test_health_and_root_ui(test_onnx_artifacts: tuple[Path, Path]) -> None:
         assert body["redis_configured"] is True
         assert body["redis_reachable"] is True
         assert body["semantic_cache_mode"] == "script_partitioned"
+        for key in ("memory_rss_mb", "memory_peak_mb", "container_memory_mb"):
+            assert key in body
+            assert body[key] is None or isinstance(body[key], float)
 
 
 @respx.mock
@@ -297,3 +301,47 @@ def test_wilson_boundary_ci_never_1_to_1_and_indic_round_robin_400() -> None:
         assert len(lang_rows) == 80
         assert sum(r.label == 1 for r in lang_rows) == 40
         assert sum(r.label == 0 for r in lang_rows) == 40
+
+
+def test_read_memory_stats_proc_and_cgroups(tmp_path: Path) -> None:
+    proc_file = tmp_path / "status"
+    proc_file.write_text(
+        "Name:\tuvicorn\nVmPeak:\t  210000 kB\nVmRSS:\t  153600 kB\nVmHWM:\t  168960 kB\n",
+        encoding="utf-8",
+    )
+    v2_file = tmp_path / "memory.current"
+    v2_file.write_text(str(200 * 1024 * 1024 + 524288), encoding="utf-8")  # 200.5 MiB
+    v1_file = tmp_path / "memory.usage_in_bytes"
+    v1_file.write_text(str(128 * 1024 * 1024), encoding="utf-8")
+
+    stats_v2 = read_memory_stats(
+        proc_status_path=proc_file,
+        cgroup_v2_path=v2_file,
+        cgroup_v1_path=v1_file,
+    )
+    assert stats_v2 == {
+        "memory_rss_mb": 150.0,
+        "memory_peak_mb": 165.0,
+        "container_memory_mb": 200.5,
+    }
+
+    # Cgroup v2 missing or non-numeric ('max') falls back cleanly to cgroup v1
+    v2_file.write_text("max\n", encoding="utf-8")
+    stats_v1 = read_memory_stats(
+        proc_status_path=proc_file,
+        cgroup_v2_path=v2_file,
+        cgroup_v1_path=v1_file,
+    )
+    assert stats_v1["container_memory_mb"] == 128.0
+
+    # Non-Linux / missing files safely return None across all fields
+    missing = read_memory_stats(
+        proc_status_path=tmp_path / "missing_proc",
+        cgroup_v2_path=tmp_path / "missing_v2",
+        cgroup_v1_path=tmp_path / "missing_v1",
+    )
+    assert missing == {
+        "memory_rss_mb": None,
+        "memory_peak_mb": None,
+        "container_memory_mb": None,
+    }

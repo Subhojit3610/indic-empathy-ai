@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -16,10 +17,12 @@ from app.classifier import SentimentClassifier
 from app.config import Settings, get_settings
 from app.embeddings import GeminiEmbeddingClient
 from app.llm import EmpatheticLLM
-from app.logging_utils import configure_logging
+from app.logging_utils import configure_logging, log_event
+from app.memory import read_memory_stats
 from app.pipeline import CompanionPipeline
 from app.schemas import ChatRequest, ChatResponse, HealthResponse
 
+logger = logging.getLogger(__name__)
 STATIC_INDEX_PATH = Path(__file__).resolve().parent / "static" / "index.html"
 
 
@@ -85,6 +88,8 @@ def create_app(
             fastapi_app.state.classifier = classifier
             fastapi_app.state.cache = cache
             fastapi_app.state.pipeline = pipeline
+            mem_stats = read_memory_stats()
+            log_event(logger, logging.INFO, "startup_memory_stats", **mem_stats)
             yield
         finally:
             await http_client.aclose()
@@ -113,6 +118,7 @@ def create_app(
         classifier: SentimentClassifier = request.app.state.classifier
         cache: SemanticCache = request.app.state.cache
         redis_reachable = await cache.ping()
+        mem_stats = read_memory_stats()
         return HealthResponse(
             status="ok" if classifier.is_loaded else "degraded",
             classifier_loaded=classifier.is_loaded,
@@ -122,6 +128,9 @@ def create_app(
             gemini_configured=cfg.gemini_configured,
             groq_configured=cfg.groq_configured,
             semantic_cache_mode=cfg.semantic_cache_mode,
+            memory_rss_mb=mem_stats["memory_rss_mb"],
+            memory_peak_mb=mem_stats["memory_peak_mb"],
+            container_memory_mb=mem_stats["container_memory_mb"],
         )
 
     @fastapi_app.post("/chat", response_model=ChatResponse)

@@ -72,3 +72,6 @@ class HealthResponse(BaseModel):
     gemini_configured: bool
     groq_configured: bool
     semantic_cache_mode: str
+    memory_rss_mb: float | None = None
+    memory_peak_mb: float | None = None
+    container_memory_mb: float | None = None
