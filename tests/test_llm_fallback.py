@@ -7,7 +7,7 @@ import json
 import httpx
 import respx
 
-from app.llm import EmpatheticLLM, build_prompts
+from app.llm import EmpatheticLLM, build_prompts, get_static_fallback_reply
 
 
 @respx.mock
@@ -76,7 +76,9 @@ async def test_gemini_429_fails_over_to_groq() -> None:
 
     assert groq_route.called
     req_body = json.loads(groq_route.calls[0].request.content)
-    assert req_body["model"] == "llama-3.1-8b-instant"
+    assert req_body["model"] == "openai/gpt-oss-20b"
+    assert req_body["max_completion_tokens"] >= 512
+    assert req_body["reasoning_effort"] == "low"
     assert res.provider == "groq"
     assert res.degraded is False
     assert "Semma" in res.reply
@@ -128,3 +130,7 @@ async def test_missing_keys_returns_degraded_fallback_and_gentle_neutral_prompt(
     assert res.provider == "fallback"
     assert res.degraded is True
     assert any(0x0B80 <= ord(ch) <= 0x0BFF for ch in res.reply)
+
+    neg_hinglish_fallback = get_static_fallback_reply("Romanized-Indic", "Negative")
+    assert "din kaafi heavy" not in neg_hinglish_fallback.lower()
+    assert "umeed" in neg_hinglish_fallback.lower()

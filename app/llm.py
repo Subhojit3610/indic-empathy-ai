@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Any, Literal
 
 import httpx
@@ -108,8 +109,8 @@ _STATIC_FALLBACKS: dict[str, dict[str, str]] = {
             "hai—aise hi shine karte raho!"
         ),
         "Negative": (
-            "Samajh sakta hoon yaar, kabhi-kabhi din kaafi heavy lagta hai. "
-            "Thoda break lo aur khud pe bharosa rakho—sab jaldi theek ho jayega!"
+            "Arre yaar, samajh sakta hoon—jab kuch umeed ke mutabik na ho toh mood kharab hona "
+            "bilkul natural hai. Koi baat nahi, thoda chill karo—agli baar zaroor behtar hoga!"
         ),
         "Neutral": (
             "Apni baat share karne ke liye shukriya. "
@@ -194,7 +195,7 @@ class EmpatheticLLM:
         gemini_api_key: str = "",
         gemini_model: str = "gemma-4-26b-a4b-it",
         groq_api_key: str = "",
-        groq_model: str = "llama-3.1-8b-instant",
+        groq_model: str = "openai/gpt-oss-20b",
         timeout_seconds: float = 20.0,
     ) -> None:
         self._client = client
@@ -204,7 +205,12 @@ class EmpatheticLLM:
         self._groq_model = groq_model
         self._timeout = timeout_seconds
 
-    async def _call_gemini(self, system_prompt: str, user_prompt: str) -> str:
+    async def _call_gemini(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        timeout: float | None = None,
+    ) -> str:
         url = f"{self.GEMINI_BASE_URL}/models/{self._gemini_model}:generateContent"
         headers = {"x-goog-api-key": self._gemini_key, "Content-Type": "application/json"}
         generation_config: dict[str, Any] = {
@@ -219,10 +225,9 @@ class EmpatheticLLM:
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
             "generationConfig": generation_config,
         }
+        req_timeout = self._timeout if timeout is None else timeout
         for attempt in range(2):
-            resp = await self._client.post(
-                url, headers=headers, json=payload, timeout=self._timeout
-            )
+            resp = await self._client.post(url, headers=headers, json=payload, timeout=req_timeout)
             if resp.status_code == 200:
                 data = resp.json()
                 candidates = data.get("candidates") or []
@@ -242,23 +247,32 @@ class EmpatheticLLM:
             raise RuntimeError(f"Gemini error {resp.status_code}: {resp.text[:160]}")
         raise RuntimeError("Gemini failed after retry")
 
-    async def _call_groq(self, system_prompt: str, user_prompt: str) -> str:
+    async def _call_groq(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        timeout: float | None = None,
+    ) -> str:
         headers = {
             "Authorization": f"Bearer {self._groq_key}",
             "Content-Type": "application/json",
         }
-        payload = {
+        payload: dict[str, Any] = {
             "model": self._groq_model,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
             "temperature": 0.7,
-            "max_tokens": 180,
+            "max_completion_tokens": 512,
         }
+        if self._groq_model.lower().startswith("openai/gpt-oss-"):
+            payload["reasoning_effort"] = "low"
+
+        req_timeout = self._timeout if timeout is None else timeout
         for attempt in range(2):
             resp = await self._client.post(
-                self.GROQ_CHAT_URL, headers=headers, json=payload, timeout=self._timeout
+                self.GROQ_CHAT_URL, headers=headers, json=payload, timeout=req_timeout
             )
             if resp.status_code == 200:
                 data = resp.json()
@@ -292,17 +306,27 @@ class EmpatheticLLM:
         )
 
         last_error: str | None = None
+        started = perf_counter()
+        dual_provider = bool(self._gemini_key and self._groq_key)
+
         if self._gemini_key:
+            gemini_timeout = min(self._timeout * 0.55, 10.0) if dual_provider else self._timeout
             try:
-                reply = await self._call_gemini(system_prompt, user_prompt)
+                reply = await self._call_gemini(system_prompt, user_prompt, timeout=gemini_timeout)
                 return LLMResult(reply=reply, provider="gemini", degraded=False)
             except Exception as exc:
                 last_error = str(exc)
                 log_event(logger, logging.WARNING, "gemini_reply_failed", error=last_error)
 
         if self._groq_key:
+            elapsed = perf_counter() - started
+            groq_timeout = (
+                max(min(self._timeout - elapsed, self._timeout * 0.45), 4.0)
+                if dual_provider
+                else self._timeout
+            )
             try:
-                reply = await self._call_groq(system_prompt, user_prompt)
+                reply = await self._call_groq(system_prompt, user_prompt, timeout=groq_timeout)
                 return LLMResult(reply=reply, provider="groq", degraded=False)
             except Exception as exc:
                 last_error = str(exc)

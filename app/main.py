@@ -1,17 +1,29 @@
-"""FastAPI application entrypoint exposing UI, health, and sentiment companion APIs."""
+"""FastAPI application entrypoint exposing public UI, /admin workbench, health, and chat APIs."""
 
 from __future__ import annotations
 
+import html
+import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs
 
 import httpx
-from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
+from app.auth import (
+    ADMIN_COOKIE_NAME,
+    SESSION_TTL_SECONDS,
+    create_session_token,
+    get_signing_key,
+    is_https_request,
+    verify_credentials,
+    verify_session_token,
+)
 from app.cache import SemanticCache
 from app.classifier import SentimentClassifier
 from app.config import Settings, get_settings
@@ -23,7 +35,61 @@ from app.pipeline import CompanionPipeline
 from app.schemas import ChatRequest, ChatResponse, HealthResponse
 
 logger = logging.getLogger(__name__)
-STATIC_INDEX_PATH = Path(__file__).resolve().parent / "static" / "index.html"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC_INDEX_PATH = STATIC_DIR / "index.html"
+STATIC_ADMIN_LOGIN_PATH = STATIC_DIR / "admin_login.html"
+STATIC_ADMIN_PATH = STATIC_DIR / "admin.html"
+
+ADMIN_DISABLED_MESSAGE = "Admin login disabled: set ADMIN_PASSWORD in environment variables"
+
+
+def _render_admin_login_html(*, error_message: str | None = None, disabled: bool = False) -> str:
+    """Render the server-side admin sign-in page with safe error and disabled state."""
+    template = STATIC_ADMIN_LOGIN_PATH.read_text(encoding="utf-8")
+    alert_html = ""
+    if error_message:
+        alert_html = (
+            f'<div class="alert" role="alert"><span>{html.escape(error_message)}</span></div>'
+        )
+    rendered = template.replace("__LOGIN_ALERT__", alert_html)
+    rendered = rendered.replace("__DISABLED_ATTR__", "disabled" if disabled else "")
+    return rendered
+
+
+def _wants_json_response(request: Request) -> bool:
+    accept = request.headers.get("accept", "").lower()
+    return "application/json" in accept and "text/html" not in accept
+
+
+async def _parse_login_payload(request: Request) -> tuple[str, str]:
+    """Parse application/json or x-www-form-urlencoded credentials via stdlib only."""
+    raw_body = (await request.body()).decode("utf-8", errors="ignore")
+    content_type = request.headers.get("content-type", "").lower()
+    if "application/json" in content_type:
+        try:
+            data = json.loads(raw_body) if raw_body.strip() else {}
+        except json.JSONDecodeError:
+            return "", ""
+        if not isinstance(data, dict):
+            return "", ""
+        return str(data.get("username", "")), str(data.get("password", ""))
+
+    parsed = parse_qs(raw_body, keep_blank_values=True)
+    username = parsed.get("username", [""])[0]
+    password = parsed.get("password", [""])[0]
+    return username, password
+
+
+def _is_authenticated_admin(request: Request, cfg: Settings) -> bool:
+    if not cfg.admin_enabled:
+        return False
+    token = request.cookies.get(ADMIN_COOKIE_NAME)
+    signing_key = get_signing_key(cfg.admin_password, cfg.admin_session_secret)
+    return verify_session_token(
+        token=token,
+        expected_username=cfg.admin_username,
+        signing_key=signing_key,
+    )
 
 
 def create_app(
@@ -98,7 +164,7 @@ def create_app(
         title="Indic Empathy AI",
         description=(
             "Multilingual Indic & Code-Mixed Sentiment Companion with "
-            "ONNX Runtime classification and Cross-Lingual Upstash Redis Semantic Caching."
+            "ONNX Runtime classification and Upstash Redis Semantic Caching."
         ),
         version="0.1.0",
         lifespan=lifespan,
@@ -111,6 +177,84 @@ def create_app(
         return HTMLResponse(
             "<html><body><h1>Indic Empathy AI</h1><p>UI pending build.</p></body></html>"
         )
+
+    @fastapi_app.get("/admin", include_in_schema=False, response_model=None)
+    async def serve_admin(request: Request) -> Response:
+        cfg: Settings = request.app.state.settings
+        if not cfg.admin_enabled:
+            return HTMLResponse(
+                _render_admin_login_html(
+                    error_message=ADMIN_DISABLED_MESSAGE,
+                    disabled=True,
+                ),
+                headers={"Cache-Control": "no-store"},
+            )
+        if _is_authenticated_admin(request, cfg):
+            return FileResponse(
+                STATIC_ADMIN_PATH,
+                media_type="text/html",
+                headers={"Cache-Control": "no-store"},
+            )
+        return HTMLResponse(
+            _render_admin_login_html(),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @fastapi_app.post("/admin/login", include_in_schema=False, response_model=None)
+    async def admin_login(request: Request) -> Response:
+        cfg: Settings = request.app.state.settings
+        wants_json = _wants_json_response(request)
+
+        if not cfg.admin_enabled:
+            if wants_json:
+                return JSONResponse({"detail": ADMIN_DISABLED_MESSAGE}, status_code=401)
+            return HTMLResponse(
+                _render_admin_login_html(
+                    error_message=ADMIN_DISABLED_MESSAGE,
+                    disabled=True,
+                ),
+                status_code=401,
+                headers={"Cache-Control": "no-store"},
+            )
+
+        username, password = await _parse_login_payload(request)
+        if not verify_credentials(username, password, cfg.admin_username, cfg.admin_password):
+            if wants_json:
+                return JSONResponse({"detail": "Invalid credentials"}, status_code=401)
+            return HTMLResponse(
+                _render_admin_login_html(error_message="Invalid username or password."),
+                status_code=401,
+                headers={"Cache-Control": "no-store"},
+            )
+
+        signing_key = get_signing_key(cfg.admin_password, cfg.admin_session_secret)
+        token = create_session_token(cfg.admin_username, signing_key)
+        response: Response = (
+            JSONResponse({"authenticated": True, "username": cfg.admin_username}, status_code=200)
+            if wants_json
+            else RedirectResponse(url="/admin", status_code=303)
+        )
+        response.set_cookie(
+            key=ADMIN_COOKIE_NAME,
+            value=token,
+            max_age=SESSION_TTL_SECONDS,
+            httponly=True,
+            samesite="lax",
+            secure=is_https_request(request),
+            path="/",
+        )
+        return response
+
+    @fastapi_app.post("/admin/logout", include_in_schema=False, response_model=None)
+    async def admin_logout() -> RedirectResponse:
+        response = RedirectResponse(url="/admin", status_code=303)
+        response.delete_cookie(
+            key=ADMIN_COOKIE_NAME,
+            path="/",
+            httponly=True,
+            samesite="lax",
+        )
+        return response
 
     @fastapi_app.get("/health", response_model=HealthResponse)
     async def health(request: Request) -> HealthResponse:

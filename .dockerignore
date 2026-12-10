@@ -1,6 +1,11 @@
 .git
 .github
 .venv
+.agents
+.uipro
+.claude
+.shared
+skills-lock.json
 tests
 scripts
 data

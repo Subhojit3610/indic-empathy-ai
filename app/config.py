@@ -24,7 +24,12 @@ class Settings(BaseSettings):
 
     # Optional Groq Backup LLM (Free Tier)
     groq_api_key: str = ""
-    groq_model: str = "llama-3.1-8b-instant"
+    groq_model: str = "openai/gpt-oss-20b"
+
+    # Admin Workbench Session Auth (Fail-closed when admin_password is empty)
+    admin_username: str = "admin"
+    admin_password: str = ""
+    admin_session_secret: str = ""
 
     # Upstash Redis (Free Tier)
     upstash_redis_rest_url: str = ""
@@ -56,6 +61,10 @@ class Settings(BaseSettings):
     @property
     def groq_configured(self) -> bool:
         return bool(self.groq_api_key.strip())
+
+    @property
+    def admin_enabled(self) -> bool:
+        return bool(self.admin_password.strip())
 
 
 @lru_cache(maxsize=1)

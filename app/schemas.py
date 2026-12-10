@@ -53,6 +53,7 @@ class ChatResponse(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     confidence_pct: float = Field(ge=0.0, le=100.0)
     detected_script: str
+    detected_language: str | None = None
     cache_status: Literal["exact_hit", "semantic_hit", "fresh", "bypassed"]
     semantic_match: SemanticMatchInfo | None = None
     provider: Literal["cache", "gemini", "groq", "fallback"]

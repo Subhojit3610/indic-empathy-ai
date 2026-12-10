@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model Workbench — Indic Empathy AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Bengali:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #f7f6f2;
+      --bg-wash: #eee9de;
+      --surface: #ffffff;
+      --surface-soft: #f4f1ea;
+      --ink: #17211e;
+      --ink-muted: #4a5954;
+      --primary: #165b4c;
+      --primary-hover: #0f463a;
+      --primary-soft: #e4f0ec;
+      --saffron-soft: #fdf4e3;
+      --saffron-ink: #8a5308;
+      --pos-bg: #e6f4ed;
+      --pos-ink: #135e3d;
+      --neg-bg: #fceceb;
+      --neg-ink: #9a2323;
+      --neu-bg: #eef2f1;
+      --neu-ink: #384743;
+      --border: #ded9ce;
+      --shadow: 0 10px 28px rgba(23, 33, 30, 0.06);
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --body: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 90% 4%, var(--saffron-soft) 0%, transparent 32%),
+        linear-gradient(180deg, var(--bg-canvas) 0%, var(--bg-wash) 100%);
+      font-family: var(--body);
+      line-height: 1.5;
+      padding: 20px 16px 40px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .status-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .status-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-title h1 {
+      margin: 0;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .status-metrics {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--ink);
+    }
+
+    .stat-pill code {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    .ram-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+
+    .ram-bar {
+      width: 56px;
+      height: 7px;
+      border-radius: 999px;
+      background: #e1ddd3;
+      overflow: hidden;
+    }
+
+    .ram-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .status-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+
+    .btn-danger {
+      border-color: #ebc2bf;
+      color: var(--neg-ink);
+      background: #fff9f9;
+    }
+
+    .btn-danger:hover { border-color: var(--neg-ink); background: var(--neg-bg); color: var(--neg-ink); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .preset-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-btn {
+      min-height: 36px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 112px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font: inherit;
+      color: var(--ink);
+      background: #ffffff;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: 0 18px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.58; cursor: not-allowed; }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-soft);
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .reply-box {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.96rem;
+      white-space: pre-wrap;
+      min-height: 74px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge.pos { background: var(--pos-bg); color: var(--pos-ink); }
+    .badge.neg { background: var(--neg-bg); color: var(--neg-ink); }
+    .badge.neu { background: var(--neu-bg); color: var(--neu-ink); }
+    .badge.cache { background: var(--primary-soft); color: var(--primary); border-color: #c2dfd6; }
+    .badge.warn { background: var(--saffron-soft); color: var(--saffron-ink); border-color: #f0d7a7; }
+
+    .conf-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .conf-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+    }
+
+    .conf-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .semantic-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid #c2dfd6;
+      font-size: 0.86rem;
+    }
+
+    .latency-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+      gap: 10px;
+    }
+
+    .latency-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .latency-label {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .latency-val {
+      font-family: var(--mono);
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    details pre {
+      margin: 10px 0 0;
+      padding: 12px;
+      border-radius: 12px;
+      background: #17211e;
+      color: #ecf3f0;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      overflow-x: auto;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="status-bar">
+      <div class="status-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+          <line x1="8" y1="21" x2="16" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+        </svg>
+        <h1>Model Workbench</h1>
+      </div>
+
+      <div class="status-metrics" id="healthBar">
+        <span class="stat-pill">Model: <code id="hModel">-</code></span>
+        <span class="stat-pill">Redis: <code id="hRedis">-</code></span>
+        <span class="stat-pill">Groq: <code id="hGroq">-</code></span>
+        <span class="ram-pill" title="Render Free 512 MB cap">
+          <span>RAM: <strong id="hRam">-</strong> / 512 MB</span>
+          <span class="ram-bar"><span class="ram-bar-fill" id="hRamFill"></span></span>
+        </span>
+      </div>
+
+      <div class="status-actions">
+        <button type="button" class="btn-ghost" id="refreshHealthBtn">Refresh Health</button>
+        <a href="/" class="btn-ghost">← Public App</a>
+        <form method="post" action="/admin/logout" style="margin:0;">
+          <button type="submit" class="btn-ghost btn-danger">Logout</button>
+        </form>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-label="Test Runner">
+        <div class="card-header">
+          <h2>Test Runner</h2>
+          <span style="font-size:0.82rem;color:var(--ink-muted);">POST /chat</span>
+        </div>
+
+        <div class="preset-wrap">
+          <button type="button" class="preset-btn" data-preset="Yaar aaj server aur network dono down hain, kaam ruk gaya">Negative Hinglish</button>
+          <button type="button" class="preset-btn" data-preset="Aaj ka butter chicken aur naan ekdum lajawab tha yaar!">Positive Food</button>
+          <button type="button" class="preset-btn" data-preset="Aaj ka butter chicken bilkul accha nahi tha yaar">Negated Food Pair</button>
+          <button type="button" class="preset-btn" data-preset="hi there">Short &lt;4 Token</button>
+          <button type="button" class="preset-btn" data-preset="आज काम बहुत अच्छा रहा और मन खुश है">Devanagari</button>
+          <button type="button" class="preset-btn" data-preset="আজকের খাবারটা একদমই ভালো হয়নি">Bengali</button>
+        </div>
+
+        <form id="probeForm" style="display:flex;flex-direction:column;gap:12px;">
+          <label for="probeInput" style="font-size:0.86rem;font-weight:600;">Probe Input</label>
+          <textarea id="probeInput" placeholder="Enter Indic, Hinglish, or English text to inspect the pipeline..."></textarea>
+          <div class="actions-row">
+            <button type="submit" class="btn-primary" id="runBtn">Run Pipeline</button>
+            <button type="button" class="btn-secondary" id="resendExactBtn" disabled>Re-send Exact</button>
+          </div>
+        </form>
+
+        <div>
+          <div style="font-size:0.84rem;font-weight:600;color:var(--ink-muted);margin-bottom:6px;">Companion Reply Preview</div>
+          <div class="reply-box" id="replyPreview">Run a probe to view the generated reply and pipeline telemetry.</div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Pipeline Inspector">
+        <div class="card-header">
+          <h2>Pipeline Inspector</h2>
+          <span class="badge neu" id="providerBadge">Provider: -</span>
+        </div>
+
+        <div class="badge-row">
+          <span class="badge neu" id="sentimentBadge">Sentiment: -</span>
+          <span class="badge cache" id="cacheBadge">Cache: -</span>
+          <span class="badge neu" id="scriptTag">Script: -</span>
+          <span class="badge neu" id="langTag">Language: -</span>
+        </div>
+
+        <div class="conf-meter">
+          <div class="conf-head">
+            <span>ONNX Classifier Confidence</span>
+            <strong id="confLabel">0.0%</strong>
+          </div>
+          <div class="conf-track"><div class="conf-fill" id="confFill"></div></div>
+        </div>
+
+        <div class="semantic-card" id="semanticCard" hidden>
+          <strong>Semantic Match:</strong>
+          <span id="semQuery"></span> — Cosine <strong id="semSim"></strong> (<span id="semScript"></span>)
+        </div>
+
+        <div class="latency-grid">
+          <div class="latency-card"><div class="latency-label">Total</div><div class="latency-val" id="latTotal">0 ms</div></div>
+          <div class="latency-card"><div class="latency-label">Cache Lookup</div><div class="latency-val" id="latLookup">0 ms</div></div>
+          <div class="latency-card"><div class="latency-label">Embedding</div><div class="latency-val" id="latEmbed">0 ms</div></div>
+          <div class="latency-card"><div class="latency-label">ONNX Classifier</div><div class="latency-val" id="latClass">0 ms</div></div>
+          <div class="latency-card"><div class="latency-label">Semantic Search</div><div class="latency-val" id="latSem">0 ms</div></div>
+          <div class="latency-card"><div class="latency-label">Reply LLM</div><div class="latency-val" id="latLlm">0 ms</div></div>
+          <div class="latency-card"><div class="latency-label">Cache Write</div><div class="latency-val" id="latWrite">0 ms</div></div>
+        </div>
+
+        <details>
+          <summary>Raw JSON Payload</summary>
+          <pre id="rawJson">{}</pre>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const probeForm = document.getElementById("probeForm");
+    const probeInput = document.getElementById("probeInput");
+    const runBtn = document.getElementById("runBtn");
+    const resendExactBtn = document.getElementById("resendExactBtn");
+    const refreshHealthBtn = document.getElementById("refreshHealthBtn");
+
+    let lastSentText = "";
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) return;
+        const h = await res.json();
+        document.getElementById("hModel").textContent = h.model_version || "-";
+        document.getElementById("hRedis").textContent = h.redis_reachable ? "Connected" : (h.redis_configured ? "Unreachable" : "Bypassed");
+        document.getElementById("hGroq").textContent = h.groq_configured ? "Ready" : "Not set";
+
+        const rss = h.memory_rss_mb;
+        const cgroup = h.container_memory_mb;
+        const activeMem = cgroup ?? rss;
+        document.getElementById("hRam").textContent =
+          activeMem !== null && activeMem !== undefined
+            ? `RSS ${rss ?? "-"} / Cgroup ${cgroup ?? "-"} MB`
+            : "Local (N/A)";
+        const pct = activeMem ? Math.min(100, Math.round((activeMem / 512) * 100)) : 0;
+        document.getElementById("hRamFill").style.width = `${pct}%`;
+      } catch (_err) {
+        document.getElementById("hModel").textContent = "Error";
+      }
+    }
+
+    function renderResult(data) {
+      document.getElementById("replyPreview").textContent = data.reply;
+
+      const sBadge = document.getElementById("sentimentBadge");
+      sBadge.textContent = `Sentiment: ${data.sentiment}`;
+      sBadge.className = "badge " + (data.sentiment === "Positive" ? "pos" : data.sentiment === "Negative" ? "neg" : "neu");
+
+      const cacheMap = {
+        exact_hit: "Exact Hit",
+        semantic_hit: "Semantic Hit",
+        fresh: "Fresh",
+        bypassed: "Bypassed"
+      };
+      const cBadge = document.getElementById("cacheBadge");
+      cBadge.textContent = `Cache: ${cacheMap[data.cache_status] || data.cache_status}`;
+      cBadge.className = "badge " + (data.cache_status === "bypassed" ? "warn" : "cache");
+
+      const pBadge = document.getElementById("providerBadge");
+      pBadge.textContent = `Provider: ${data.provider}${data.degraded ? " (degraded)" : ""}`;
+      pBadge.className = "badge " + (data.degraded ? "warn" : "neu");
+
+      document.getElementById("scriptTag").textContent = `Script: ${data.detected_script}`;
+      document.getElementById("langTag").textContent = `Language: ${data.detected_language || "v1-pending"}`;
+
+      document.getElementById("confLabel").textContent = `${data.confidence_pct.toFixed(1)}%`;
+      document.getElementById("confFill").style.width = `${Math.min(100, Math.max(0, data.confidence_pct))}%`;
+
+      const semCard = document.getElementById("semanticCard");
+      if (data.semantic_match) {
+        document.getElementById("semQuery").textContent = `"${data.semantic_match.matched_query}"`;
+        document.getElementById("semSim").textContent = data.semantic_match.similarity.toFixed(4);
+        document.getElementById("semScript").textContent = data.semantic_match.matched_script;
+        semCard.hidden = false;
+      } else {
+        semCard.hidden = true;
+      }
+
+      const l = data.latency_ms || {};
+      document.getElementById("latTotal").textContent = `${(l.total_ms ?? 0).toFixed(1)} ms`;
+      document.getElementById("latLookup").textContent = `${(l.cache_lookup_ms ?? 0).toFixed(1)} ms`;
+      document.getElementById("latEmbed").textContent = `${(l.embedding_ms ?? 0).toFixed(1)} ms`;
+      document.getElementById("latClass").textContent = `${(l.classifier_ms ?? 0).toFixed(1)} ms`;
+      document.getElementById("latSem").textContent = `${(l.semantic_search_ms ?? 0).toFixed(1)} ms`;
+      document.getElementById("latLlm").textContent = `${(l.llm_ms ?? 0).toFixed(1)} ms`;
+      document.getElementById("latWrite").textContent = `${(l.cache_write_ms ?? 0).toFixed(1)} ms`;
+
+      document.getElementById("rawJson").textContent = JSON.stringify(data, null, 2);
+      loadHealth();
+    }
+
+    async function runProbe(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      runBtn.disabled = true;
+      resendExactBtn.disabled = true;
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean })
+        });
+        const data = await res.json();
+        lastSentText = clean;
+        renderResult(data);
+      } finally {
+        runBtn.disabled = false;
+        resendExactBtn.disabled = !lastSentText;
+      }
+    }
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const text = btn.getAttribute("data-preset") || "";
+        probeInput.value = text;
+        runProbe(text);
+      });
+    });
+
+    probeForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      runProbe(probeInput.value);
+    });
+
+    resendExactBtn.addEventListener("click", () => {
+      if (lastSentText) {
+        probeInput.value = lastSentText;
+        runProbe(lastSentText);
+      }
+    });
+
+    refreshHealthBtn.addEventListener("click", loadHealth);
+    loadHealth();
+  </script>
+</body>
+</html>

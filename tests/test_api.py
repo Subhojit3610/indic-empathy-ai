@@ -19,7 +19,13 @@ from scripts import train_classifier
 from tests.conftest import FakeAsyncRedis
 
 
-def _make_settings(artifacts: tuple[Path, Path]) -> Settings:
+def _make_settings(
+    artifacts: tuple[Path, Path],
+    *,
+    admin_username: str = "admin",
+    admin_password: str = "",
+    admin_session_secret: str = "",
+) -> Settings:
     onnx_path, meta_path = artifacts
     return Settings(
         _env_file=None,
@@ -31,6 +37,9 @@ def _make_settings(artifacts: tuple[Path, Path]) -> Settings:
         model_metadata_path=str(meta_path),
         semantic_cache_mode="script_partitioned",
         semantic_similarity_threshold=0.92,
+        admin_username=admin_username,
+        admin_password=admin_password,
+        admin_session_secret=admin_session_secret,
     )
 
 
@@ -42,7 +51,8 @@ def test_health_and_root_ui(test_onnx_artifacts: tuple[Path, Path]) -> None:
         assert root_res.status_code == 200
         assert "text/html" in root_res.headers["content-type"]
         assert "Indic Empathy AI" in root_res.text
-        assert "More Details / Show Score" in root_res.text
+        for forbidden in ("More Details / Show Score", "/admin", "cache_status", "latency_ms"):
+            assert forbidden not in root_res.text
 
         health_res = client.get("/health")
         assert health_res.status_code == 200
@@ -345,3 +355,99 @@ def test_read_memory_stats_proc_and_cgroups(tmp_path: Path) -> None:
         "memory_peak_mb": None,
         "container_memory_mb": None,
     }
+
+
+def test_admin_auth_fail_closed_when_password_empty(test_onnx_artifacts: tuple[Path, Path]) -> None:
+    fake_redis = FakeAsyncRedis()
+    app = create_app(
+        _make_settings(test_onnx_artifacts, admin_password=""),
+        redis_client=fake_redis,
+    )
+    with TestClient(app) as client:
+        res = client.get("/admin")
+        assert res.status_code == 200
+        assert "Admin login disabled: set ADMIN_PASSWORD in environment variables" in res.text
+        assert "Pipeline Inspector" not in res.text
+
+        login_form = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": ""},
+            follow_redirects=False,
+        )
+        assert login_form.status_code == 401
+        assert "admin_session" not in client.cookies
+
+        login_json = client.post(
+            "/admin/login",
+            json={"username": "admin", "password": "anything"},
+            headers={"Accept": "application/json"},
+        )
+        assert login_json.status_code == 401
+
+
+def test_admin_login_cookie_workbench_and_logout(test_onnx_artifacts: tuple[Path, Path]) -> None:
+    fake_redis = FakeAsyncRedis()
+    app = create_app(
+        _make_settings(
+            test_onnx_artifacts,
+            admin_username="admin",
+            admin_password="super-secret-pass",
+            admin_session_secret="extra-hmac-secret",
+        ),
+        redis_client=fake_redis,
+    )
+    with TestClient(app) as client:
+        # 1. Unauthenticated GET /admin shows login gate, not workbench
+        gate_res = client.get("/admin")
+        assert gate_res.status_code == 200
+        assert "Model Workbench Sign In" in gate_res.text
+        assert "Pipeline Inspector" not in gate_res.text
+
+        # 2. Invalid credentials rejected with 401
+        bad_res = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": "wrong"},
+            follow_redirects=False,
+        )
+        assert bad_res.status_code == 401
+        assert "Invalid username or password." in bad_res.text
+        assert "admin_session" not in client.cookies
+
+        # 3. Behind HTTPS proxy, Secure attribute is set on the cookie
+        https_res = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": "super-secret-pass"},
+            headers={"x-forwarded-proto": "https"},
+            follow_redirects=False,
+        )
+        assert https_res.status_code == 303
+        https_cookie = https_res.headers.get("set-cookie", "")
+        assert "Secure" in https_cookie
+
+        # 4. Standard login sets HttpOnly SameSite=Lax cookie & unlocks /admin workbench
+        ok_res = client.post(
+            "/admin/login",
+            data={"username": "admin", "password": "super-secret-pass"},
+            follow_redirects=False,
+        )
+        assert ok_res.status_code == 303
+        assert ok_res.headers["location"] == "/admin"
+        set_cookie = ok_res.headers.get("set-cookie", "")
+        assert "admin_session=" in set_cookie
+        assert "HttpOnly" in set_cookie
+        assert "SameSite=lax" in set_cookie.replace("Lax", "lax")
+
+        workbench_res = client.get("/admin")
+        assert workbench_res.status_code == 200
+        assert "Pipeline Inspector" in workbench_res.text
+        assert "Re-send Exact" in workbench_res.text
+
+        # 5. Logout clears cookie and revokes workbench access
+        logout_res = client.post("/admin/logout", follow_redirects=False)
+        assert logout_res.status_code == 303
+        assert logout_res.headers["location"] == "/admin"
+
+        after_logout = client.get("/admin")
+        assert after_logout.status_code == 200
+        assert "Model Workbench Sign In" in after_logout.text
+        assert "Pipeline Inspector" not in after_logout.text

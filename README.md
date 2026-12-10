@@ -37,7 +37,7 @@ Every external dependency works without a credit card or billing account:
 | **Embeddings** | Google AI Studio `gemini-embedding-001` (`768`-dim) | 100 RPM / 30K TPM / 1,000 RPD |
 | **Local Classifier** | `LogisticRegression(C=5.0, class_weight="balanced")` exported to ONNX Runtime | Unlimited local CPU (<1 ms) |
 | **Primary Reply LLM** | Google AI Studio `gemma-4-26b-a4b-it` (fallback: `gemini-3.5-flash-lite`) | 30 RPM / 14.4K RPD |
-| **Optional Backup LLM** | Groq Free Tier (`GROQ_MODEL`, e.g. `llama-3.1-8b-instant`) | 30 RPM / 1,000–14,400 RPD |
+| **Optional Backup LLM** | Groq Free Tier (`GROQ_MODEL`, e.g. `openai/gpt-oss-20b`) | 30 RPM / 1,000–14,400 RPD |
 | **Semantic Cache** | Upstash Redis Free Tier (Standard Read-Write REST token) | 250 MB / 500K commands/mo |
 | **Cloud Host** | Render Free Web Service (512 MB RAM) | Lean container |
 
