@@ -1,0 +1,74 @@
+"""Pydantic v2 API request, response, and telemetry schemas."""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class ChatRequest(BaseModel):
+    """Incoming user message payload."""
+
+    text: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="User message in any Indic, code-mixed, or English script.",
+    )
+
+    @field_validator("text")
+    @classmethod
+    def _strip_non_empty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("text must not be empty or whitespace only")
+        return cleaned
+
+
+class LatencyBreakdown(BaseModel):
+    """Per-stage execution latency in milliseconds."""
+
+    cache_lookup_ms: float = 0.0
+    embedding_ms: float = 0.0
+    classifier_ms: float = 0.0
+    semantic_search_ms: float = 0.0
+    llm_ms: float = 0.0
+    cache_write_ms: float = 0.0
+    total_ms: float = 0.0
+
+
+class SemanticMatchInfo(BaseModel):
+    """Metadata describing a semantic cache hit."""
+
+    matched_query: str
+    similarity: float
+    matched_script: str
+    cross_lingual_reuse: bool
+
+
+class ChatResponse(BaseModel):
+    """Structured response returned by POST /chat and POST /predict."""
+
+    reply: str
+    sentiment: Literal["Positive", "Negative", "Neutral"]
+    confidence: float = Field(ge=0.0, le=1.0)
+    confidence_pct: float = Field(ge=0.0, le=100.0)
+    detected_script: str
+    cache_status: Literal["exact_hit", "semantic_hit", "fresh", "bypassed"]
+    semantic_match: SemanticMatchInfo | None = None
+    provider: Literal["cache", "gemini", "groq", "fallback"]
+    degraded: bool = False
+    degraded_reason: str | None = None
+    latency_ms: LatencyBreakdown
+
+
+class HealthResponse(BaseModel):
+    """Service readiness and dependency configuration summary."""
+
+    status: Literal["ok", "degraded"]
+    classifier_loaded: bool
+    model_version: str
+    redis_configured: bool
+    redis_reachable: bool | None = None
+    gemini_configured: bool
+    groq_configured: bool
+    semantic_cache_mode: str

@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indic Empathy AI — Multilingual Sentiment Companion</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-muted: #f0ece3;
+      --ink: #1c242b;
+      --ink-muted: #5a6672;
+      --border: #e2ddd2;
+      --accent: #1f6f5f;
+      --accent-hover: #17574a;
+      --accent-soft: #e6f2ef;
+      --pos-bg: #e7f6ee;
+      --pos-ink: #166534;
+      --neg-bg: #fdecec;
+      --neg-ink: #991b1b;
+      --neu-bg: #eef2f6;
+      --neu-ink: #334155;
+      --warn-bg: #fef7e6;
+      --warn-border: #f3d08a;
+      --warn-ink: #854d0e;
+      --shadow: 0 8px 30px rgba(28, 36, 43, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #ebe6da 0%, var(--bg) 52%);
+      color: var(--ink);
+      font-family: "Nirmala UI", "Kohinoor Devanagari", "Noto Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      padding: 28px 16px 56px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--ink-muted);
+      font-size: 0.94rem;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      text-decoration: none;
+    }
+
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .dot.ok { background: #16a34a; }
+    .dot.warn { background: #d97706; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .samples-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .sample-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .sample-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 96px;
+      resize: vertical;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--ink);
+      background: #fcfbf8;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .primary-btn {
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .primary-btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .primary-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .hidden { display: none; }
+
+    .reply-text {
+      font-size: 1.12rem;
+      line-height: 1.65;
+      margin: 0;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+
+    .notice {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+    }
+
+    .notice.degraded {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-ink);
+    }
+
+    .notice.cross-lingual {
+      background: var(--accent-soft);
+      border: 1px solid #bfded6;
+      color: var(--accent-hover);
+    }
+
+    details.score-toggle {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    details.score-toggle summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    details.score-toggle summary::-webkit-details-marker { display: none; }
+
+    .details-body {
+      margin-top: 14px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--neu-bg);
+      color: var(--neu-ink);
+    }
+
+    .badge.Positive { background: var(--pos-bg); color: var(--pos-ink); }
+    .badge.Negative { background: var(--neg-bg); color: var(--neg-ink); }
+
+    .semantic-box {
+      background: var(--surface-muted);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.86rem;
+    }
+
+    .latency-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 8px;
+    }
+
+    .lat-item {
+      background: #faf8f4;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .lat-item .k {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+
+    .lat-item .v {
+      font-size: 0.92rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .error-msg {
+      color: var(--neg-ink);
+      background: var(--neg-bg);
+      padding: 10px 12px;
+      border-radius: 9px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand">
+        <h1>Indic Empathy AI</h1>
+        <p>Multilingual Indic &amp; code-mixed companion with cross-lingual semantic caching</p>
+      </div>
+      <div class="header-meta">
+        <span class="pill" id="health-pill" title="Service status">
+          <span class="dot" id="health-dot"></span>
+          <span id="health-text">Checking status…</span>
+        </span>
+        <a class="pill" href="/docs" target="_blank" rel="noopener">API Docs ↗</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="samples-label">Quick-test Indic &amp; Code-Mixed Samples</div>
+      <div class="samples" id="sample-buttons">
+        <button type="button" class="sample-btn" data-text="Yaar aaj office mein bahut stress ho gaya, kuch bhi theek nahi chal raha">Hinglish · Stress</button>
+        <button type="button" class="sample-btn" data-text="आज मेरा दिन बहुत खराब गया, बहुत थक गया हूँ">Hindi · Devanagari</button>
+        <button type="button" class="sample-btn" data-text="I had a really rough and stressful day at work today">English Twin · Cross-Lingual</button>
+        <button type="button" class="sample-btn" data-text="Machan semma happy da! Exam clear panniten, full vibes!">Tanglish · Joy</button>
+        <button type="button" class="sample-btn" data-text="இன்று எனக்கு மிகவும் மகிழ்ச்சியான நாள், என் கனவு நனவானது!">Tamil · Native</button>
+        <button type="button" class="sample-btn" data-text="আজকের দিনটা অসাধারণ ছিল, আমার প্রোজেক্ট সফল হয়েছে!">Bengali · Native</button>
+      </div>
+
+      <form id="chat-form">
+        <textarea
+          id="user-input"
+          placeholder="Share how your day is going in Hindi, Hinglish, Tamil, Tanglish, Bengali, or English…"
+          maxlength="2000"
+          required
+        ></textarea>
+        <div class="actions">
+          <span class="hint">Tip: Try Hindi first, then the English twin to see a cross-lingual semantic cache hit.</span>
+          <button type="submit" class="primary-btn" id="submit-btn">Send Message</button>
+        </div>
+      </form>
+      <div id="error-box" class="error-msg hidden"></div>
+    </section>
+
+    <section class="card hidden" id="response-card" aria-live="polite">
+      <p class="reply-text" id="reply-text"></p>
+      <div id="degraded-notice" class="notice degraded hidden"></div>
+      <div id="cross-lingual-notice" class="notice cross-lingual hidden"></div>
+
+      <details class="score-toggle" id="details-toggle">
+        <summary>▸ More Details / Show Score</summary>
+        <div class="details-body">
+          <div class="badges" id="meta-badges"></div>
+          <div class="semantic-box hidden" id="semantic-box"></div>
+          <div class="latency-grid" id="latency-grid"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("user-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const errorBox = document.getElementById("error-box");
+    const responseCard = document.getElementById("response-card");
+    const replyText = document.getElementById("reply-text");
+    const degradedNotice = document.getElementById("degraded-notice");
+    const crossLingualNotice = document.getElementById("cross-lingual-notice");
+    const detailsToggle = document.getElementById("details-toggle");
+    const metaBadges = document.getElementById("meta-badges");
+    const semanticBox = document.getElementById("semantic-box");
+    const latencyGrid = document.getElementById("latency-grid");
+
+    const CACHE_LABELS = {
+      exact_hit: "Exact Hit",
+      semantic_hit: "Semantic Match",
+      fresh: "Fresh",
+      bypassed: "Bypassed"
+    };
+
+    detailsToggle.addEventListener("toggle", () => {
+      const summary = detailsToggle.querySelector("summary");
+      summary.textContent = detailsToggle.open
+        ? "▾ Hide Details / Score"
+        : "▸ More Details / Show Score";
+    });
+
+    async function refreshHealth() {
+      const dot = document.getElementById("health-dot");
+      const text = document.getElementById("health-text");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error("Health check failed");
+        const data = await res.json();
+        dot.className = "dot " + (data.classifier_loaded ? "ok" : "warn");
+        const redisNote = data.redis_configured
+          ? (data.redis_reachable ? "Redis OK" : "Redis Fail-Open")
+          : "No Redis";
+        text.textContent = `ONNX Ready · ${redisNote}`;
+      } catch {
+        dot.className = "dot warn";
+        text.textContent = "Offline";
+      }
+    }
+
+    function addBadge(label, extraClass = "") {
+      const el = document.createElement("span");
+      el.className = "badge " + extraClass;
+      el.textContent = label;
+      metaBadges.appendChild(el);
+    }
+
+    function renderResponse(data) {
+      responseCard.classList.remove("hidden");
+      detailsToggle.open = false;
+      detailsToggle.querySelector("summary").textContent = "▸ More Details / Show Score";
+
+      replyText.textContent = data.reply;
+
+      if (data.degraded) {
+        degradedNotice.classList.remove("hidden");
+        degradedNotice.textContent =
+          "Full AI replies will resume once the free-tier quota resets. " +
+          (data.degraded_reason ? `(${data.degraded_reason})` : "");
+      } else {
+        degradedNotice.classList.add("hidden");
+      }
+
+      if (data.cache_status === "semantic_hit" && data.semantic_match && data.semantic_match.cross_lingual_reuse) {
+        crossLingualNotice.classList.remove("hidden");
+        crossLingualNotice.textContent =
+          `Reused from cross-lingual semantic cache (${data.semantic_match.matched_script}, ` +
+          `similarity ${(data.semantic_match.similarity * 100).toFixed(1)}%) — expand details to inspect.`;
+      } else {
+        crossLingualNotice.classList.add("hidden");
+      }
+
+      metaBadges.innerHTML = "";
+      addBadge(`Sentiment: ${data.sentiment}`, data.sentiment);
+      addBadge(`Confidence: ${data.confidence_pct.toFixed(1)}%`);
+      addBadge(`Script: ${data.detected_script}`);
+      addBadge(`Cache: ${CACHE_LABELS[data.cache_status] || data.cache_status}`);
+      addBadge(`Provider: ${data.provider}`);
+
+      if (data.semantic_match) {
+        semanticBox.classList.remove("hidden");
+        semanticBox.innerHTML = "";
+        const title = document.createElement("strong");
+        title.textContent = "Semantic Cache Match: ";
+        const detail = document.createElement("span");
+        detail.textContent =
+          `"${data.semantic_match.matched_query}" · Script: ${data.semantic_match.matched_script} · ` +
+          `Cosine Similarity: ${data.semantic_match.similarity.toFixed(4)}`;
+        semanticBox.appendChild(title);
+        semanticBox.appendChild(detail);
+      } else {
+        semanticBox.classList.add("hidden");
+      }
+
+      const l = data.latency_ms || {};
+      const stages = [
+        ["Total", l.total_ms],
+        ["Cache Lookup", l.cache_lookup_ms],
+        ["Embedding", l.embedding_ms],
+        ["ONNX Classifier", l.classifier_ms],
+        ["Semantic Search", l.semantic_search_ms],
+        ["Reply LLM", l.llm_ms],
+        ["Cache Write", l.cache_write_ms]
+      ];
+      latencyGrid.innerHTML = "";
+      for (const [k, v] of stages) {
+        const box = document.createElement("div");
+        box.className = "lat-item";
+        const keyEl = document.createElement("span");
+        keyEl.className = "k";
+        keyEl.textContent = k;
+        const valEl = document.createElement("span");
+        valEl.className = "v";
+        valEl.textContent = `${Number(v || 0).toFixed(2)} ms`;
+        box.appendChild(keyEl);
+        box.appendChild(valEl);
+        latencyGrid.appendChild(box);
+      }
+    }
+
+    async function sendMessage(text) {
+      errorBox.classList.add("hidden");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Thinking…";
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        if (!res.ok) {
+          throw new Error(`Request failed with HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        renderResponse(data);
+      } catch (err) {
+        errorBox.textContent = err.message || "Something went wrong.";
+        errorBox.classList.remove("hidden");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Send Message";
+      }
+    }
+
+    document.getElementById("sample-buttons").addEventListener("click", (e) => {
+      const btn = e.target.closest(".sample-btn");
+      if (!btn) return;
+      input.value = btn.dataset.text;
+      sendMessage(input.value);
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      sendMessage(text);
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    refreshHealth();
+  </script>
+</body>
+</html>

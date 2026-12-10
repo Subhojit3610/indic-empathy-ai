@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+tests
+scripts
+data
+.env
+.pytest_cache
+.ruff_cache
+README.md
+__pycache__
+*.pyc
+*.pyo
+*.npz
+*.parquet

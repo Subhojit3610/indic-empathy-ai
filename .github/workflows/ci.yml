@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install package with train and dev extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[train,dev]"
+
+      - name: Ruff lint & format check
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Run pytest suite
+        run: pytest -v
+
+      - name: Run offline benchmark smoke check
+        run: python scripts/benchmark.py --offline-mock
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build lean production Docker image
+        run: docker build -t indic-empathy-ai:ci .

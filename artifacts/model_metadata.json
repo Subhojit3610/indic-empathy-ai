@@ -1,0 +1,411 @@
+{
+  "model_version": "1.2.0-v1-major-lr",
+  "is_smoke_artifact": false,
+  "architecture": "LogisticRegression(C=1.0, class_weight='balanced')",
+  "best_c": 1.0,
+  "class_weight": "balanced",
+  "ci_method": "bootstrap_2000_with_wilson_95_at_boundary",
+  "embedding_model": "gemini-embedding-001",
+  "embedding_dim": 768,
+  "positive_threshold": 0.5,
+  "classes": [
+    "Negative",
+    "Positive"
+  ],
+  "trained_at_utc": "2026-12-10T15:27:19.219366+00:00",
+  "dataset_summary": {
+    "hinglish": 1050,
+    "indic_native": 476
+  },
+  "near_dup_pairs_merged": 29,
+  "split_sizes": {
+    "train": 1220,
+    "test": 306
+  },
+  "cv_5fold_oof_metrics": {
+    "count": 1220,
+    "macro_f1": 0.891,
+    "accuracy": 0.891,
+    "roc_auc": 0.9527,
+    "brier_score": 0.0974,
+    "accuracy_ci95": [
+      0.8723,
+      0.9073
+    ],
+    "macro_f1_ci95": [
+      0.8729,
+      0.9074
+    ],
+    "roc_auc_ci95": [
+      0.9414,
+      0.9625
+    ],
+    "brier_score_ci95": [
+      0.0903,
+      0.1054
+    ],
+    "per_source": {
+      "hinglish": {
+        "count": 840,
+        "macro_f1": 0.8535,
+        "accuracy": 0.8536,
+        "roc_auc": 0.9222,
+        "brier_score": 0.1195,
+        "accuracy_ci95": [
+          0.8281,
+          0.8759
+        ],
+        "macro_f1_ci95": [
+          0.8296,
+          0.8762
+        ],
+        "roc_auc_ci95": [
+          0.9041,
+          0.938
+        ],
+        "brier_score_ci95": [
+          0.1098,
+          0.1298
+        ]
+      },
+      "indic_native": {
+        "count": 380,
+        "macro_f1": 0.9737,
+        "accuracy": 0.9737,
+        "roc_auc": 0.9974,
+        "brier_score": 0.0486,
+        "accuracy_ci95": [
+          0.9522,
+          0.9856
+        ],
+        "macro_f1_ci95": [
+          0.9553,
+          0.9894
+        ],
+        "roc_auc_ci95": [
+          0.9945,
+          0.9993
+        ],
+        "brier_score_ci95": [
+          0.042,
+          0.0561
+        ]
+      }
+    },
+    "per_language": {
+      "bn": {
+        "count": 82,
+        "macro_f1": 0.9756,
+        "accuracy": 0.9756,
+        "roc_auc": 0.9952,
+        "brier_score": 0.051,
+        "accuracy_ci95": [
+          0.9154,
+          0.9933
+        ],
+        "macro_f1_ci95": [
+          0.9383,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9838,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.036,
+          0.07
+        ]
+      },
+      "hi": {
+        "count": 77,
+        "macro_f1": 0.9609,
+        "accuracy": 0.961,
+        "roc_auc": 0.9946,
+        "brier_score": 0.0416,
+        "accuracy_ci95": [
+          0.8916,
+          0.9867
+        ],
+        "macro_f1_ci95": [
+          0.9085,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9819,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0258,
+          0.0601
+        ]
+      },
+      "mr": {
+        "count": 75,
+        "macro_f1": 0.9733,
+        "accuracy": 0.9733,
+        "roc_auc": 0.9993,
+        "brier_score": 0.0543,
+        "accuracy_ci95": [
+          0.9079,
+          0.9927
+        ],
+        "macro_f1_ci95": [
+          0.9326,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9957,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0415,
+          0.0687
+        ]
+      },
+      "ta": {
+        "count": 72,
+        "macro_f1": 0.9581,
+        "accuracy": 0.9583,
+        "roc_auc": 0.9969,
+        "brier_score": 0.0568,
+        "accuracy_ci95": [
+          0.8845,
+          0.9857
+        ],
+        "macro_f1_ci95": [
+          0.9026,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9884,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0417,
+          0.075
+        ]
+      },
+      "te": {
+        "count": 74,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.0397,
+        "accuracy_ci95": [
+          0.9507,
+          1.0
+        ],
+        "macro_f1_ci95": [
+          0.9507,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9507,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0302,
+          0.05
+        ]
+      }
+    }
+  },
+  "cv_grid_macro_f1": {
+    "0.05": 0.8803,
+    "0.1": 0.8844,
+    "0.25": 0.886,
+    "0.5": 0.8901,
+    "1.0": 0.891,
+    "2.0": 0.886,
+    "5.0": 0.8861,
+    "10.0": 0.8852
+  },
+  "test_metrics": {
+    "count": 306,
+    "macro_f1": 0.9183,
+    "accuracy": 0.9183,
+    "roc_auc": 0.9625,
+    "brier_score": 0.0902,
+    "accuracy_ci95": [
+      0.8822,
+      0.9441
+    ],
+    "macro_f1_ci95": [
+      0.8879,
+      0.9477
+    ],
+    "roc_auc_ci95": [
+      0.9417,
+      0.981
+    ],
+    "brier_score_ci95": [
+      0.0759,
+      0.1051
+    ],
+    "per_source": {
+      "hinglish": {
+        "count": 210,
+        "macro_f1": 0.8857,
+        "accuracy": 0.8857,
+        "roc_auc": 0.9361,
+        "brier_score": 0.1132,
+        "accuracy_ci95": [
+          0.8356,
+          0.922
+        ],
+        "macro_f1_ci95": [
+          0.838,
+          0.9274
+        ],
+        "roc_auc_ci95": [
+          0.9014,
+          0.9663
+        ],
+        "brier_score_ci95": [
+          0.0937,
+          0.133
+        ]
+      },
+      "indic_native": {
+        "count": 96,
+        "macro_f1": 0.9896,
+        "accuracy": 0.9896,
+        "roc_auc": 0.9996,
+        "brier_score": 0.0399,
+        "accuracy_ci95": [
+          0.9433,
+          0.9982
+        ],
+        "macro_f1_ci95": [
+          0.9682,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9974,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0294,
+          0.0523
+        ]
+      }
+    },
+    "per_language": {
+      "bn": {
+        "count": 14,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.0441,
+        "accuracy_ci95": [
+          0.7847,
+          1.0
+        ],
+        "macro_f1_ci95": [
+          0.7847,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.7847,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0208,
+          0.071
+        ]
+      },
+      "hi": {
+        "count": 19,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.0352,
+        "accuracy_ci95": [
+          0.8318,
+          1.0
+        ],
+        "macro_f1_ci95": [
+          0.8318,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.8318,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0158,
+          0.0604
+        ]
+      },
+      "mr": {
+        "count": 21,
+        "macro_f1": 0.9524,
+        "accuracy": 0.9524,
+        "roc_auc": 1.0,
+        "brier_score": 0.0649,
+        "accuracy_ci95": [
+          0.7733,
+          0.9915
+        ],
+        "macro_f1_ci95": [
+          0.8444,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.8454,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0312,
+          0.1074
+        ]
+      },
+      "ta": {
+        "count": 22,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.0276,
+        "accuracy_ci95": [
+          0.8513,
+          1.0
+        ],
+        "macro_f1_ci95": [
+          0.8513,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.8513,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0126,
+          0.0465
+        ]
+      },
+      "te": {
+        "count": 20,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "roc_auc": 1.0,
+        "brier_score": 0.029,
+        "accuracy_ci95": [
+          0.8389,
+          1.0
+        ],
+        "macro_f1_ci95": [
+          0.8389,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.8389,
+          1.0
+        ],
+        "brier_score_ci95": [
+          0.0148,
+          0.0484
+        ]
+      }
+    }
+  }
+}

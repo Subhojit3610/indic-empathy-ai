@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: indic-empathy-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: GEMINI_EMBEDDING_DIM
+        value: "768"
+      - key: GEMINI_CHAT_MODEL
+        value: gemma-4-26b-a4b-it
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.1-8b-instant
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: SEMANTIC_CACHE_MODE
+        value: script_partitioned
+      - key: SEMANTIC_SIMILARITY_THRESHOLD
+        value: "0.92"
+      - key: HTTP_TIMEOUT_SECONDS
+        value: "20.0"
+      - key: LOG_LEVEL
+        value: INFO
