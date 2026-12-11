@@ -51,7 +51,17 @@ def test_health_and_root_ui(test_onnx_artifacts: tuple[Path, Path]) -> None:
         assert root_res.status_code == 200
         assert "text/html" in root_res.headers["content-type"]
         assert "Indic Empathy AI" in root_res.text
-        for forbidden in ("More Details / Show Score", "/admin", "cache_status", "latency_ms"):
+        assert "Every feeling deserves to be understood." in root_res.text
+        assert "Share your thoughts" in root_res.text
+        for lang_label in ("Hinglish", "हिंदी", "বাংলা", "தமிழ்", "తెలుగు", "मराठी"):
+            assert lang_label in root_res.text
+        for forbidden in (
+            "More Details / Show Score",
+            "/admin",
+            "cache_status",
+            "latency_ms",
+            "bubble-row",
+        ):
             assert forbidden not in root_res.text
 
         health_res = client.get("/health")
