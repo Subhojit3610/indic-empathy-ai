@@ -1,861 +1,203 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indic Empathy AI — Every feeling deserves to be understood</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500&family=Noto+Sans+Tamil:wght@400;500&family=Noto+Sans+Telugu:wght@400;500&family=Noto+Sans:wght@400;500;600&family=Noto+Serif+Devanagari:wght@400;500&family=Noto+Serif:ital,wght@0,400;0,500;0,600;1,400&display=swap"
-    rel="stylesheet"
-  />
-  <style>
-    :root {
-      --bg-parchment: #f7f5ee;
-      --bg-parchment-edge: #efece1;
-      --surface-paper: #fdfcf9;
-      --surface-tint: #f3efe4;
-      --primary: #245d4f;
-      --primary-deep: #183d35;
-      --terracotta: #b8755b;
-      --terracotta-soft: #f7ebe5;
-      --gold: #c4a56a;
-      --ink: #202a25;
-      --ink-muted: #505f58;
-      --border: #e1dccf;
-      --border-strong: #cfc7b4;
-      --danger-bg: #faecea;
-      --danger-ink: #8f2924;
-      --shadow-journal: 0 18px 48px -20px rgba(24, 61, 53, 0.14), 0 2px 8px rgba(32, 42, 37, 0.04);
-      --font-serif: "Noto Serif", "Noto Serif Devanagari", Georgia, serif;
-      --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", system-ui, -apple-system, sans-serif;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      background-color: var(--bg-parchment);
-      background-image:
-        radial-gradient(ellipse 80% 55% at 50% 0%, rgba(196, 165, 106, 0.08) 0%, transparent 70%),
-        linear-gradient(180deg, var(--bg-parchment) 0%, var(--bg-parchment-edge) 100%);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      font-size: 16px;
-      line-height: 1.6;
-      overflow-x: hidden;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Subtle dynamic Indic-inspired background layer */
-    .ambient-canvas {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
-
-    .ambient-curves {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.42;
-      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-
-    .script-glyph {
-      position: absolute;
-      font-family: var(--font-sans);
-      font-weight: 400;
-      color: var(--primary-deep);
-      opacity: 0.045;
-      user-select: none;
-      line-height: 1;
-      will-change: transform;
-    }
-
-    .glyph-hi {
-      top: 10%;
-      left: 3.5%;
-      font-size: clamp(6rem, 11vw, 9.5rem);
-      animation: driftA 32s ease-in-out infinite alternate;
-    }
-
-    .glyph-bn {
-      top: 16%;
-      right: 4%;
-      font-size: clamp(5.5rem, 10vw, 8.8rem);
-      color: var(--terracotta);
-      opacity: 0.05;
-      animation: driftB 36s ease-in-out infinite alternate;
-    }
-
-    .glyph-ta {
-      bottom: 14%;
-      left: 5%;
-      font-size: clamp(5.2rem, 9.5vw, 8.2rem);
-      animation: driftB 38s ease-in-out infinite alternate-reverse;
-    }
-
-    .glyph-te {
-      bottom: 10%;
-      right: 5%;
-      font-size: clamp(5.5rem, 10vw, 8.6rem);
-      color: var(--gold);
-      opacity: 0.055;
-      animation: driftA 30s ease-in-out infinite alternate-reverse;
-    }
-
-    .glyph-mr {
-      top: 52%;
-      left: 2%;
-      font-size: clamp(4.5rem, 7.5vw, 6.8rem);
-      opacity: 0.038;
-      animation: driftA 34s ease-in-out infinite alternate;
-    }
-
-    .glyph-ben-m {
-      top: 54%;
-      right: 2.5%;
-      font-size: clamp(4.4rem, 7.5vw, 6.6rem);
-      opacity: 0.04;
-      animation: driftB 40s ease-in-out infinite alternate;
-    }
-
-    @keyframes driftA {
-      0% { transform: translate3d(0, 0, 0) rotate(-1.5deg); }
-      100% { transform: translate3d(12px, -16px, 0) rotate(1.5deg); }
-    }
-
-    @keyframes driftB {
-      0% { transform: translate3d(0, 0, 0) rotate(1.5deg); }
-      100% { transform: translate3d(-12px, 14px, 0) rotate(-1.5deg); }
-    }
-
-    /* Main layout container */
-    .page-frame {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 28px 24px 48px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Integrated minimal header */
-    .site-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      flex-wrap: wrap;
-      padding-bottom: 18px;
-      border-bottom: 1px solid rgba(225, 220, 207, 0.72);
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 11px;
-      color: var(--ink);
-      text-decoration: none;
-    }
-
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      display: grid;
-      place-items: center;
-      color: var(--primary);
-      flex-shrink: 0;
-    }
-
-    .brand-wordmark {
-      font-family: var(--font-serif);
-      font-size: 1.2rem;
-      font-weight: 500;
-      letter-spacing: -0.015em;
-      color: var(--ink);
-    }
-
-    .lang-nav {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .lang-btn {
-      position: relative;
-      background: transparent;
-      border: none;
-      padding: 8px 11px;
-      min-height: 40px;
-      border-radius: 8px;
-      font-family: var(--font-sans);
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--ink-muted);
-      cursor: pointer;
-      transition: color 0.2s ease, background-color 0.2s ease;
-    }
-
-    .lang-btn::after {
-      content: "";
-      position: absolute;
-      left: 11px;
-      right: 11px;
-      bottom: 5px;
-      height: 2px;
-      border-radius: 2px;
-      background: var(--terracotta);
-      transform: scaleX(0);
-      transform-origin: center;
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .lang-btn:hover {
-      color: var(--primary-deep);
-      background: rgba(36, 93, 79, 0.05);
-    }
-
-    .lang-btn[aria-pressed="true"] {
-      color: var(--primary-deep);
-      font-weight: 600;
-    }
-
-    .lang-btn[aria-pressed="true"]::after {
-      transform: scaleX(1);
-    }
-
-    .lang-btn:focus-visible,
-    .journal-submit:focus-visible,
-    .quiet-btn:focus-visible,
-    .journal-textarea:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
-    }
-
-    /* Views */
-    .stage {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 44px 0 20px;
-    }
-
-    .view-panel {
-      width: 100%;
-      max-width: 720px;
-      margin: 0 auto;
-    }
-
-    .view-panel[hidden] {
-      display: none;
-    }
-
-    /* Editorial Hero */
-    .hero {
-      text-align: center;
-      margin-bottom: 36px;
-      animation: heroEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .hero-title {
-      margin: 0 auto 18px;
-      font-family: var(--font-serif);
-      font-size: clamp(2.35rem, 5vw, 3.95rem);
-      font-weight: 500;
-      line-height: 1.12;
-      letter-spacing: -0.025em;
-      color: var(--ink);
-      max-width: 15ch;
-      text-wrap: balance;
-    }
-
-    .hero-subtitle {
-      margin: 0 auto;
-      font-size: clamp(1rem, 1.5vw, 1.12rem);
-      line-height: 1.65;
-      color: var(--ink-muted);
-      max-width: 50ch;
-    }
-
-    @keyframes heroEnter {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* Personal Digital Journal Writing Surface */
-    .journal-sheet {
-      background: var(--surface-paper);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-journal);
-      padding: 26px 28px 22px;
-      transition: border-color 0.25s ease, box-shadow 0.25s ease;
-      animation: heroEnter 0.75s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .journal-sheet:focus-within {
-      border-color: rgba(36, 93, 79, 0.45);
-      box-shadow: 0 22px 54px -22px rgba(24, 61, 53, 0.2), 0 0 0 3px rgba(36, 93, 79, 0.07);
-    }
-
-    .journal-prompt {
-      display: block;
-      margin-bottom: 12px;
-      font-family: var(--font-serif);
-      font-size: 1.06rem;
-      font-weight: 500;
-      color: var(--primary-deep);
-      transition: opacity 0.2s ease;
-    }
-
-    .journal-textarea {
-      width: 100%;
-      min-height: 128px;
-      max-height: 280px;
-      resize: vertical;
-      border: none;
-      background: transparent;
-      padding: 4px 0 10px;
-      font-family: var(--font-sans);
-      font-size: 1.05rem;
-      line-height: 1.65;
-      color: var(--ink);
-    }
-
-    .journal-textarea::placeholder {
-      color: #7c8982;
-    }
-
-    .journal-textarea:focus {
-      outline: none;
-    }
-
-    .journal-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      padding-top: 16px;
-      border-top: 1px solid rgba(225, 220, 207, 0.78);
-    }
-
-    .supported-note {
-      font-size: 0.84rem;
-      color: var(--ink-muted);
-      max-width: 38ch;
-    }
-
-    .journal-submit {
-      min-height: 46px;
-      padding: 0 24px;
-      border: none;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #ffffff;
-      font-family: var(--font-sans);
-      font-size: 0.95rem;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      transition: background-color 0.2s ease, transform 0.16s ease, opacity 0.2s ease;
-    }
-
-    .journal-submit:hover:not(:disabled) {
-      background: var(--primary-deep);
-      transform: translateY(-1px);
-    }
-
-    .journal-submit:disabled {
-      opacity: 0.72;
-      cursor: progress;
-    }
-
-    .breath-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--gold);
-      display: none;
-      animation: breathe 1.3s ease-in-out infinite;
-    }
-
-    .journal-submit.is-sending .breath-dot {
-      display: inline-block;
-    }
-
-    @keyframes breathe {
-      0%, 100% { transform: scale(0.8); opacity: 0.55; }
-      50% { transform: scale(1.2); opacity: 1; }
-    }
-
-    .error-note {
-      margin-top: 14px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      background: var(--danger-bg);
-      color: var(--danger-ink);
-      font-size: 0.9rem;
-    }
-
-    /* Secondary linguistic expression composition */
-    .linguistic-ribbon {
-      margin-top: 34px;
-      padding-top: 20px;
-      border-top: 1px solid rgba(196, 165, 106, 0.36);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 14px 26px;
-      animation: heroEnter 0.85s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .emotion-word {
-      font-size: 0.92rem;
-      color: var(--ink-muted);
-      opacity: 0.78;
-      transition: color 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
-    }
-
-    .emotion-word.is-active {
-      color: var(--primary-deep);
-      opacity: 1;
-      font-weight: 600;
-      transform: translateY(-1px);
-    }
-
-    /* Separate Editorial Reflection View */
-    .reflection-sheet {
-      background: var(--surface-paper);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-journal);
-      padding: 30px 32px;
-      animation: heroEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .reflection-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 22px;
-    }
-
-    .quiet-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      min-height: 40px;
-      padding: 0 14px;
-      color: var(--ink-muted);
-      font-family: var(--font-sans);
-      font-size: 0.88rem;
-      font-weight: 500;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
-    }
-
-    .quiet-btn:hover {
-      border-color: var(--primary);
-      color: var(--primary-deep);
-      background: rgba(36, 93, 79, 0.04);
-    }
-
-    .user-excerpt {
-      margin: 0 0 24px;
-      padding: 4px 0 4px 18px;
-      border-left: 2px solid var(--terracotta);
-      color: var(--ink-muted);
-      font-size: 1rem;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .reflection-rule {
-      width: 56px;
-      height: 2px;
-      background: var(--gold);
-      border: none;
-      margin: 0 0 22px;
-      opacity: 0.8;
-    }
-
-    .companion-reply {
-      margin: 0 0 26px;
-      font-family: var(--font-serif);
-      font-size: clamp(1.16rem, 2vw, 1.34rem);
-      line-height: 1.72;
-      color: var(--ink);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .reflection-notice {
-      margin: 0 0 22px;
-      padding: 10px 14px;
-      border-radius: 10px;
-      background: var(--terracotta-soft);
-      color: #6d402f;
-      font-size: 0.86rem;
-    }
-
-    .reflection-actions {
-      display: flex;
-      justify-content: flex-end;
-      padding-top: 18px;
-      border-top: 1px solid rgba(225, 220, 207, 0.78);
-    }
-
-    @media (max-width: 768px) {
-      .page-frame { padding: 20px 16px 36px; }
-      .site-header { gap: 12px; }
-      .stage { padding: 28px 0 16px; }
-      .journal-sheet { padding: 20px 18px 18px; }
-      .journal-footer { flex-direction: column; align-items: stretch; }
-      .journal-submit { width: 100%; }
-      .reflection-sheet { padding: 22px 20px; }
-      .glyph-mr, .glyph-ben-m, .glyph-ta, .glyph-te { display: none; }
-      .glyph-hi { opacity: 0.032; top: 8%; left: -2%; }
-      .glyph-bn { opacity: 0.032; top: 14%; right: -2%; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-      .ambient-curves { transform: none !important; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Indic Empathy AI — Every feeling deserves to be understood.</title>
+<style>
+/* Design: the page is a sky. The reply you receive tints it: dawn (warm), mist (neutral), dusk (calm blue). */
+:root{
+  --ink:#141a3a; --ink-soft:#4a5278; --paper:#fffdf8; --line:rgba(20,26,58,.14);
+  --sky-a:#e9edf7; --sky-b:#f6f1ea; --glow:#c9d3ee;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif","Noto Serif Devanagari","Noto Serif Bengali","Noto Serif Tamil","Noto Serif Telugu",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu",Roboto,sans-serif;
+}
+body[data-mood="pos"]{--sky-a:#fde9c8; --sky-b:#fbd9cf; --glow:#f6b86b}
+body[data-mood="neu"]{--sky-a:#e7ecf2; --sky-b:#efeee9; --glow:#b9c4d2}
+body[data-mood="neg"]{--sky-a:#cdd6ee; --sky-b:#e2dcec; --glow:#7c8bc4}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:var(--sans);color:var(--ink);height:100dvh;
+  background:linear-gradient(170deg,var(--sky-a),var(--sky-b));
+  transition:background 1.4s ease;
+  display:grid;grid-template-rows:auto 1fr auto;
+}
+body::before{ /* the glow behind the card */
+  content:"";position:fixed;left:50%;top:58%;width:min(90vw,820px);aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(closest-side,var(--glow),transparent 72%);
+  opacity:.55;transition:background 1.4s ease,opacity 1.4s ease;pointer-events:none;
+}
+body.has-reply::before{opacity:.85}
+header,main,footer{position:relative;z-index:1}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(16px,4vw,40px)}
+.brand{font-family:var(--serif);font-size:1.05rem;font-weight:600;letter-spacing:.01em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa3bf;flex-shrink:0}
+.dot.ok{background:#3f9d6b}
+.ui-lang{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.ui-lang button{font:inherit;font-size:.85rem;border:0;background:none;color:var(--ink-soft);padding:8px 10px;min-height:36px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.ui-lang button[aria-pressed="true"]{color:var(--ink);background:rgba(20,26,58,.09);font-weight:600}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2vh,22px);padding:0 clamp(16px,4vw,40px);min-height:0}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(1.55rem,4.6vw,3rem);line-height:1.15;text-align:center;max-width:20ch;text-wrap:balance}
+.sub{color:var(--ink-soft);text-align:center;max-width:46ch;font-size:clamp(.9rem,1.6vw,1.02rem);line-height:1.45}
+form{width:min(680px,100%);display:flex;flex-direction:column;gap:10px}
+.field{position:relative}
+textarea{
+  width:100%;resize:none;font:inherit;font-family:var(--serif);font-size:1.12rem;line-height:1.5;
+  padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);
+  box-shadow:0 1px 0 rgba(20,26,58,.04);max-height:7.2em;
+}
+textarea::placeholder{color:#8a90ab}
+.row{display:flex;justify-content:flex-end;gap:10px}
+.go{font:inherit;font-weight:600;min-height:44px;padding:0 24px;border:0;border-radius:999px;background:var(--ink);color:#fff;cursor:pointer}
+.go:disabled{opacity:.55;cursor:default}
+.stage{width:min(680px,100%);min-height:0;flex:0 1 auto;display:flex;flex-direction:column;align-items:center}
+.card{
+  width:100%;background:var(--paper);border:1px solid var(--line);border-radius:20px;
+  padding:clamp(16px,3vh,26px) clamp(18px,3vw,30px);max-height:min(34dvh,340px);overflow:auto;
+  box-shadow:0 18px 50px -24px rgba(20,26,58,.35);
+}
+.mood{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--ink-soft);margin-bottom:8px}
+.mood i{width:10px;height:10px;border-radius:50%;background:var(--glow);box-shadow:0 0 0 4px rgba(255,255,255,.7)}
+.reply{font-family:var(--serif);font-size:clamp(1.1rem,2.2vw,1.4rem);line-height:1.55;white-space:pre-wrap}
+.reply.in{animation:rise .7s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.actions{display:flex;gap:6px;margin-top:10px}
+.actions button,.retry{font:inherit;font-size:.9rem;min-height:44px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;cursor:pointer}
+.status{color:var(--ink-soft);font-size:.95rem;text-align:center;min-height:1.4em}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.feelings{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font-family:var(--serif);font-size:1.05rem;color:var(--ink-soft)}
+footer{padding:12px clamp(16px,4vw,40px) 16px;text-align:center}
+[hidden]{display:none!important}
+@media (max-height:620px){.sub{display:none}}
+@media (max-width:560px){header{flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 14px}.brand{font-size:.95rem}.ui-lang{justify-content:center;gap:2px}.ui-lang button{font-size:.8rem;padding:6px 8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
-<body>
-  <div class="ambient-canvas" aria-hidden="true">
-    <svg class="ambient-curves" id="ambientCurves" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="none">
-      <path d="M-80 230 C 260 110, 490 360, 880 210 C 1150 105, 1320 220, 1520 150" stroke="#C4A56A" stroke-width="1" stroke-linecap="round" />
-      <path d="M-60 660 C 310 540, 620 790, 980 620 C 1210 510, 1360 610, 1520 550" stroke="#B8755B" stroke-width="0.9" stroke-linecap="round" />
-      <path d="M180 860 C 460 720, 740 830, 1180 710" stroke="#245D4F" stroke-width="0.8" stroke-opacity="0.35" stroke-linecap="round" />
-    </svg>
-    <span class="script-glyph glyph-hi" lang="hi">म</span>
-    <span class="script-glyph glyph-bn" lang="bn">আ</span>
-    <span class="script-glyph glyph-ta" lang="ta">உ</span>
-    <span class="script-glyph glyph-te" lang="te">మ</span>
-    <span class="script-glyph glyph-mr" lang="mr">ह</span>
-    <span class="script-glyph glyph-ben-m" lang="bn">ম</span>
-  </div>
+<body data-mood="neu">
+<header>
+  <div class="brand"><span class="dot" id="dot" aria-hidden="true"></span>Indic Empathy AI</div>
+  <div class="ui-lang" id="uilang" role="group" aria-label="Language selector"></div>
+</header>
 
-  <div class="page-frame">
-    <header class="site-header">
-      <a href="/" class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7 18.5C7 11.8 11.4 7.5 16.5 7.5C20.8 7.5 24 10.4 24.5 14.2" />
-            <path d="M25 13.5C25 20.2 20.6 24.5 15.5 24.5C11.2 24.5 8 21.6 7.5 17.8" stroke="#B8755B" />
-            <circle cx="16" cy="16" r="2.2" fill="#C4A56A" stroke="none" />
-          </svg>
-        </span>
-        <span class="brand-wordmark">Indic Empathy AI</span>
-      </a>
+<main>
+  <h1 id="h1"></h1>
+  <p class="sub" id="sub"></p>
+  <form id="form" autocomplete="off">
+    <div class="field"><label class="sr" for="inp" hidden id="lbl"></label>
+      <textarea id="inp" rows="2" maxlength="1000"></textarea></div>
+    <div class="row"><button class="go" id="go" type="submit"></button></div>
+  </form>
+  <section class="stage" aria-live="polite" id="stage">
+    <div class="feelings" id="feelings"></div>
+  </section>
+</main>
+<footer></footer>
 
-      <nav class="lang-nav" aria-label="Language selector">
-        <button type="button" class="lang-btn" data-lang="hinglish" aria-pressed="true">Hinglish</button>
-        <button type="button" class="lang-btn" data-lang="hi" lang="hi" aria-pressed="false">हिंदी</button>
-        <button type="button" class="lang-btn" data-lang="bn" lang="bn" aria-pressed="false">বাংলা</button>
-        <button type="button" class="lang-btn" data-lang="ta" lang="ta" aria-pressed="false">தமிழ்</button>
-        <button type="button" class="lang-btn" data-lang="te" lang="te" aria-pressed="false">తెలుగు</button>
-        <button type="button" class="lang-btn" data-lang="mr" lang="mr" aria-pressed="false">मराठी</button>
-      </nav>
-    </header>
+<script>
+/* ========= ADAPT HERE: match the existing /chat contract of the current index.html ========= */
+const API = {
+  url: '/chat',
+  body: (text) => ({ text }),
+  reply: (d) => d.reply ?? d.response ?? d.message ?? d.answer ?? '',
+  mood: (d) => {                                    // returns 'pos' | 'neg' | 'neu'
+    const s = String(d.sentiment?.label ?? d.sentiment_label ?? d.label ?? d.sentiment ?? '').toLowerCase();
+    return s.includes('pos') ? 'pos' : s.includes('neg') ? 'neg' : 'neu';
+  },
+  degraded: (d) => !!d.degraded,
+};
+/* ============================================================================================ */
 
-    <main class="stage">
-      <!-- Primary Editorial Landing & Personal Journal View -->
-      <section class="view-panel" id="landingView" aria-labelledby="heroHeading">
-        <div class="hero">
-          <h1 class="hero-title" id="heroHeading">Every feeling deserves to be understood.</h1>
-          <p class="hero-subtitle">
-            Express yourself freely, in the language that feels closest to your heart. A quiet space to reflect, share, and feel heard.
-          </p>
-        </div>
+const T = {
+ en:{h:'Every feeling deserves to be understood.',sub:'Write in any language or script. The reply comes back in the same one.',ph:["What's on your mind today?","Aaj dil mein kya hai?","आज मन में क्या है?"],go:'Share',busy:'Listening…',wake:'Waking the server. This can take about a minute.',err:'That did not go through. Check your connection and try again.',retry:'Try again',copy:'Copy',copied:'Copied',again:'Share another feeling',lbl:'Your feeling',mood:{pos:'Dawn',neu:'Mist',neg:'Dusk'},note:'A simpler reply was used this time.',feel:['Dil ki baat','अनुभूति','অনুভূতি','உணர்வு','భావన','भावना']},
+ hi:{h:'हर एहसास को समझा जाना चाहिए।',sub:'किसी भी भाषा या लिपि में लिखिए। जवाब उसी में मिलेगा।',ph:['आज मन में क्या है?','Aaj dil mein kya hai?'],go:'साझा करें',busy:'सुन रहे हैं…',wake:'सर्वर जग रहा है। इसमें करीब एक मिनट लग सकता है।',err:'संदेश नहीं पहुँचा। कनेक्शन जाँचिए और फिर कोशिश कीजिए।',retry:'फिर कोशिश करें',copy:'कॉपी करें',copied:'कॉपी हो गया',again:'एक और बात साझा करें',lbl:'आपकी बात',mood:{pos:'भोर',neu:'धुंध',neg:'साँझ'},note:'इस बार एक सरल जवाब दिया गया।'},
+ bn:{h:'প্রতিটি অনুভূতিই বোঝার যোগ্য।',sub:'যে কোনো ভাষা বা লিপিতে লিখুন। উত্তর পাবেন একই ভাষায়।',ph:['আজ আপনার মনে কী আছে?'],go:'শেয়ার করুন',busy:'শুনছি…',wake:'সার্ভার জাগছে। প্রায় এক মিনিট লাগতে পারে।',err:'বার্তা পৌঁছায়নি। সংযোগ দেখে আবার চেষ্টা করুন।',retry:'আবার চেষ্টা করুন',copy:'কপি করুন',copied:'কপি হয়েছে',again:'আরেকটি অনুভূতি জানান',lbl:'আপনার অনুভূতি',mood:{pos:'ভোর',neu:'কুয়াশা',neg:'গোধূলি'},note:'এবার একটি সরল উত্তর দেওয়া হয়েছে।'},
+ ta:{h:'ஒவ்வொரு உணர்வும் புரிந்துகொள்ளப்பட வேண்டும்.',sub:'எந்த மொழியிலும் எழுத்திலும் எழுதுங்கள். அதே மொழியில் பதில் வரும்.',ph:['இன்று உங்கள் மனதில் என்ன இருக்கிறது?'],go:'பகிருங்கள்',busy:'கேட்கிறோம்…',wake:'சேவையகம் எழுந்துகொண்டிருக்கிறது. சுமார் ஒரு நிமிடம் ஆகலாம்.',err:'செய்தி சென்றடையவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.',retry:'மீண்டும் முயல்க',copy:'நகலெடு',copied:'நகலெடுக்கப்பட்டது',again:'மற்றொரு உணர்வைப் பகிர',lbl:'உங்கள் உணர்வு',mood:{pos:'விடியல்',neu:'மூடுபனி',neg:'அந்தி'},note:'இம்முறை எளிய பதில் அளிக்கப்பட்டது.'},
+ te:{h:'ప్రతి భావనకూ అర్థం చేసుకోబడే హక్కు ఉంది.',sub:'ఏ భాషలో, ఏ లిపిలో అయినా రాయండి. అదే భాషలో సమాధానం వస్తుంది.',ph:['ఈ రోజు మీ మనసులో ఏముంది?'],go:'పంచుకోండి',busy:'వింటున్నాం…',wake:'సర్వర్ మేల్కొంటోంది. సుమారు ఒక నిమిషం పట్టవచ్చు.',err:'సందేశం వెళ్లలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',retry:'మళ్లీ ప్రయత్నించండి',copy:'కాపీ',copied:'కాపీ అయింది',again:'మరో భావన పంచుకోండి',lbl:'మీ భావన',mood:{pos:'ఉదయం',neu:'పొగమంచు',neg:'సంధ్య'},note:'ఈసారి సరళమైన సమాధానం ఇవ్వబడింది.'},
+ mr:{h:'प्रत्येक भावना समजून घेतली जावी.',sub:'कोणत्याही भाषेत किंवा लिपीत लिहा. उत्तर त्याच भाषेत मिळेल.',ph:['आज तुमच्या मनात काय आहे?'],go:'सांगा',busy:'ऐकत आहोत…',wake:'सर्व्हर जागा होत आहे. सुमारे एक मिनिट लागू शकतो.',err:'संदेश पोहोचला नाही. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.',retry:'पुन्हा प्रयत्न करा',copy:'कॉपी करा',copied:'कॉपी झाले',again:'आणखी एक भावना सांगा',lbl:'तुमची भावना',mood:{pos:'पहाट',neu:'धुके',neg:'संध्याकाळ'},note:'यावेळी साधे उत्तर दिले गेले.'}
+};
+const CODES = {en:'Hinglish',hi:'हिंदी',bn:'বাংলা',ta:'தமிழ்',te:'తెలుగు',mr:'मराठी'};
+const $ = (id) => document.getElementById(id);
+let lang = localStorage.getItem('ui-lang');
+if (!T[lang]) lang = 'en';
+let phTimer = null, busy = false;
 
-        <form class="journal-sheet" id="journalForm">
-          <label for="journalInput" class="journal-prompt" id="journalPrompt">
-            What's on your mind today?
-          </label>
-          <textarea
-            id="journalInput"
-            name="text"
-            class="journal-textarea"
-            maxlength="2000"
-            placeholder="Write freely in Hinglish, Hindi, Bengali, Tamil, Telugu, or Marathi..."
-            required
-          ></textarea>
+function t(k){ return (T[lang][k] ?? T.en[k]); }
+function applyLang(){
+  document.documentElement.lang = lang;
+  $('h1').textContent = t('h'); $('sub').textContent = t('sub');
+  $('go').textContent = busy ? t('busy') : t('go');
+  $('lbl').textContent = t('lbl'); $('inp').setAttribute('aria-label', t('lbl'));
+  const feel = T.en.feel; const f = $('feelings');
+  if (f) { f.replaceChildren(...feel.map(w => Object.assign(document.createElement('span'), {textContent:w}))); }
+  clearInterval(phTimer);
+  const phs = t('ph'); let i = 0; $('inp').placeholder = phs[0];
+  if (phs.length > 1) phTimer = setInterval(() => { if (!$('inp').value) $('inp').placeholder = phs[++i % phs.length]; }, 4000);
+  document.querySelectorAll('#uilang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
+}
+const ul = $('uilang');
+Object.keys(CODES).forEach(l => {
+  const b = document.createElement('button'); b.type='button'; b.dataset.l = l; b.textContent = CODES[l];
+  if (l !== 'en') b.lang = l;
+  b.addEventListener('click', () => { lang = l; localStorage.setItem('ui-lang', l); applyLang(); });
+  ul.appendChild(b);
+});
+applyLang();
 
-          <div class="journal-footer">
-            <span class="supported-note" id="supportedNote">
-              Replies naturally mirror your chosen language and script.
-            </span>
-            <button type="submit" class="journal-submit" id="submitBtn">
-              <span class="breath-dot" aria-hidden="true"></span>
-              <span id="submitLabel">Share your thoughts</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </button>
-          </div>
+fetch('/health').then(r => $('dot').classList.toggle('ok', r.ok)).catch(()=>{});
 
-          <div class="error-note" id="errorNote" role="alert" hidden></div>
-        </form>
+const inp = $('inp');
+function grow(){ inp.style.height='auto'; inp.style.height = Math.min(inp.scrollHeight, 116) + 'px'; }
+inp.addEventListener('input', grow);
+inp.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key==='Enter') $('form').requestSubmit(); });
 
-        <div class="linguistic-ribbon" aria-label="Emotional expression across supported Indian languages">
-          <span class="emotion-word is-active" data-word-lang="hinglish">Dil ki baat</span>
-          <span class="emotion-word" data-word-lang="hi" lang="hi">अनुभूति</span>
-          <span class="emotion-word" data-word-lang="bn" lang="bn">অনুভূতি</span>
-          <span class="emotion-word" data-word-lang="ta" lang="ta">உணர்வு</span>
-          <span class="emotion-word" data-word-lang="te" lang="te">భావన</span>
-          <span class="emotion-word" data-word-lang="mr" lang="mr">भावना</span>
-        </div>
-      </section>
+function el(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text!=null) n.textContent = text; return n; }
 
-      <!-- Separate Uncluttered Reflection View -->
-      <section class="view-panel" id="reflectionView" aria-live="polite" hidden>
-        <article class="reflection-sheet">
-          <div class="reflection-top">
-            <button type="button" class="quiet-btn" id="backToJournalBtn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-              <span>Return to journal</span>
-            </button>
-          </div>
+function showStatus(text, pulse){ const s = $('stage'); s.replaceChildren(el('p','status'+(pulse?' pulse':''),text)); }
 
-          <blockquote class="user-excerpt" id="userExcerpt"></blockquote>
-          <hr class="reflection-rule" />
-          <p class="companion-reply" id="companionReply"></p>
-          <p class="reflection-notice" id="reflectionNotice" hidden></p>
+function showReply(text, mood, degraded){
+  document.body.dataset.mood = mood; document.body.classList.add('has-reply');
+  const card = el('article','card');
+  const tag = el('div','mood'); tag.append(el('i'), el('span',null,t('mood')[mood]));
+  const rep = el('p','reply in', text);
+  const acts = el('div','actions');
+  const copy = el('button',null,t('copy')); copy.type='button';
+  copy.onclick = () => { navigator.clipboard?.writeText(text); copy.textContent = t('copied'); setTimeout(()=>copy.textContent=t('copy'),1500); };
+  const again = el('button',null,t('again')); again.type='button';
+  again.onclick = () => { inp.value=''; grow(); inp.focus(); document.body.dataset.mood='neu'; document.body.classList.remove('has-reply'); $('stage').replaceChildren(el('div','feelings')); applyLang(); };
+  acts.append(copy, again);
+  card.append(tag, rep);
+  if (degraded) card.append(el('p','status',t('note')));
+  card.append(acts);
+  rep.lang = ''; // browser picks font per script
+  $('stage').replaceChildren(card);
+}
 
-          <div class="reflection-actions">
-            <button type="button" class="journal-submit" id="shareAnotherBtn">
-              <span>Share another thought</span>
-            </button>
-          </div>
-        </article>
-      </section>
-    </main>
-  </div>
+function showError(retryFn){
+  const box = el('div'); box.style.textAlign='center';
+  const r = el('button','retry',t('retry')); r.type='button'; r.onclick = retryFn;
+  box.append(el('p','status',t('err')), r); $('stage').replaceChildren(box);
+}
 
-  <script>
-    const LANGUAGE_CONFIG = {
-      hinglish: {
-        htmlLang: "en",
-        prompt: "What's on your mind today?",
-        placeholder: "Aaj jo bhi dil mein hai, yahan aaram se likh sakte ho...",
-        note: "Writes and replies smoothly in Romanized Hinglish or English."
-      },
-      hi: {
-        htmlLang: "hi",
-        prompt: "आज आपके मन में क्या चल रहा है?",
-        placeholder: "जो भी महसूस हो रहा है, बिना किसी झिझक के यहाँ लिखें...",
-        note: "देवनागरी हिंदी में लिखे विचारों का उत्तर आपकी ही भाषा में मिलेगा।"
-      },
-      bn: {
-        htmlLang: "bn",
-        prompt: "আজ আপনার মনে কী চলছে?",
-        placeholder: "মনের কথাগুলো নিশ্চিন্তে এখানে লিখে ফেলুন...",
-        note: "বাংলায় আপনার অনুভূতি লিখলে উত্তরও বাংলাতেই পাবেন।"
-      },
-      ta: {
-        htmlLang: "ta",
-        prompt: "இன்று உங்கள் மனதில் என்ன தோன்றுகிறது?",
-        placeholder: "உங்கள் எண்ணங்களையும் உணர்வுகளையும் தயக்கமின்றி இங்கே பகிருங்கள்...",
-        note: "தமிழில் பகிர்ந்தால் அதே மொழியில் அன்பான பதில் கிடைக்கும்."
-      },
-      te: {
-        htmlLang: "te",
-        prompt: "ఈ రోజు మీ మనసులో ఏం ఉంది?",
-        placeholder: "మీ ఆలోచనలను, భావాలను నిస్సంకోచంగా ఇక్కడ రాయండి...",
-        note: "తెలుగులో రాసిన భావాలకు మీ భాషలోనే ఆత్మీయ సమాధానం వస్తుంది."
-      },
-      mr: {
-        htmlLang: "mr",
-        prompt: "आज तुमच्या मनात काय सुरू आहे?",
-        placeholder: "मनात जे काही आहे ते मोकळेपणाने इथे लिहा...",
-        note: "मराठीत मांडलेल्या भावनांना तुमच्याच भाषेत उत्तर मिळेल."
-      }
-    };
-
-    const form = document.getElementById("journalForm");
-    const textarea = document.getElementById("journalInput");
-    const promptEl = document.getElementById("journalPrompt");
-    const noteEl = document.getElementById("supportedNote");
-    const submitBtn = document.getElementById("submitBtn");
-    const submitLabel = document.getElementById("submitLabel");
-    const errorNote = document.getElementById("errorNote");
-
-    const landingView = document.getElementById("landingView");
-    const reflectionView = document.getElementById("reflectionView");
-    const userExcerpt = document.getElementById("userExcerpt");
-    const companionReply = document.getElementById("companionReply");
-    const reflectionNotice = document.getElementById("reflectionNotice");
-    const backToJournalBtn = document.getElementById("backToJournalBtn");
-    const shareAnotherBtn = document.getElementById("shareAnotherBtn");
-    const ambientCurves = document.getElementById("ambientCurves");
-
-    let activeLang = "hinglish";
-    let submitting = false;
-
-    function selectLanguage(langKey) {
-      const cfg = LANGUAGE_CONFIG[langKey] || LANGUAGE_CONFIG.hinglish;
-      activeLang = langKey;
-
-      document.querySelectorAll(".lang-btn").forEach((btn) => {
-        const isCurrent = btn.getAttribute("data-lang") === langKey;
-        btn.setAttribute("aria-pressed", isCurrent ? "true" : "false");
-      });
-
-      document.querySelectorAll("[data-word-lang]").forEach((word) => {
-        word.classList.toggle("is-active", word.getAttribute("data-word-lang") === langKey);
-      });
-
-      promptEl.textContent = cfg.prompt;
-      textarea.placeholder = cfg.placeholder;
-      textarea.setAttribute("lang", cfg.htmlLang);
-      noteEl.textContent = cfg.note;
-    }
-
-    function openReflection(userText, replyText, isDegraded) {
-      userExcerpt.textContent = userText;
-      companionReply.textContent = replyText;
-      if (isDegraded) {
-        reflectionNotice.textContent = "Showing a calm offline-ready reply while live AI capacity recovers.";
-        reflectionNotice.hidden = false;
-      } else {
-        reflectionNotice.hidden = true;
-      }
-      landingView.hidden = true;
-      reflectionView.hidden = false;
-      backToJournalBtn.focus();
-    }
-
-    function returnToJournal(clearInput) {
-      reflectionView.hidden = true;
-      landingView.hidden = false;
-      if (clearInput) {
-        textarea.value = "";
-      }
-      errorNote.hidden = true;
-      textarea.focus();
-    }
-
-    async function submitReflection() {
-      const text = textarea.value.trim();
-      if (!text || submitting) return;
-
-      submitting = true;
-      errorNote.hidden = true;
-      submitBtn.disabled = true;
-      submitBtn.classList.add("is-sending");
-      submitLabel.textContent = "Listening...";
-
-      try {
-        const response = await fetch("/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text })
-        });
-        if (!response.ok) {
-          throw new Error("Request failed");
-        }
-        const data = await response.json();
-        openReflection(text, data.reply, Boolean(data.degraded));
-      } catch (_err) {
-        errorNote.textContent = "We could not reach the companion right now. Your words are still here—please try again in a moment.";
-        errorNote.hidden = false;
-      } finally {
-        submitting = false;
-        submitBtn.disabled = false;
-        submitBtn.classList.remove("is-sending");
-        submitLabel.textContent = "Share your thoughts";
-      }
-    }
-
-    document.querySelectorAll(".lang-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectLanguage(btn.getAttribute("data-lang") || "hinglish");
-        if (landingView.hidden) {
-          returnToJournal(false);
-        }
-      });
-    });
-
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      submitReflection();
-    });
-
-    textarea.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        submitReflection();
-      }
-    });
-
-    backToJournalBtn.addEventListener("click", () => returnToJournal(false));
-    shareAnotherBtn.addEventListener("click", () => returnToJournal(true));
-
-    // Gentle desktop pointer parallax on abstract linguistic curves
-    const canAnimatePointer =
-      window.matchMedia("(prefers-reduced-motion: no-preference)").matches &&
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-    if (canAnimatePointer && ambientCurves) {
-      let rafId = null;
-      window.addEventListener("pointermove", (event) => {
-        if (rafId) return;
-        rafId = window.requestAnimationFrame(() => {
-          const offsetX = ((event.clientX / window.innerWidth) - 0.5) * -18;
-          const offsetY = ((event.clientY / window.innerHeight) - 0.5) * -14;
-          ambientCurves.style.transform = `translate3d(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px, 0)`;
-          rafId = null;
-        });
-      }, { passive: true });
-    }
-  </script>
+async function submit(){
+  const text = inp.value.trim(); if (!text || busy) return;
+  busy = true; $('go').disabled = true; $('go').textContent = t('busy');
+  showStatus(t('busy'), true);
+  const wake = setTimeout(() => showStatus(t('wake'), true), 8000);
+  const ctl = new AbortController(); const kill = setTimeout(() => ctl.abort(), 90000);
+  try{
+    const r = await fetch(API.url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(API.body(text)), signal:ctl.signal});
+    if(!r.ok) throw new Error(r.status);
+    const d = await r.json(); const reply = API.reply(d);
+    if(!reply) throw new Error('empty');
+    showReply(reply, API.mood(d), API.degraded(d));
+  }catch(e){ showError(submit); }
+  finally{ clearTimeout(wake); clearTimeout(kill); busy=false; $('go').disabled=false; $('go').textContent=t('go'); }
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); submit(); });
+</script>
 </body>
 </html>

@@ -52,7 +52,7 @@ def test_health_and_root_ui(test_onnx_artifacts: tuple[Path, Path]) -> None:
         assert "text/html" in root_res.headers["content-type"]
         assert "Indic Empathy AI" in root_res.text
         assert "Every feeling deserves to be understood." in root_res.text
-        assert "Share your thoughts" in root_res.text
+        assert "go:'Share'" in root_res.text
         for lang_label in ("Hinglish", "हिंदी", "বাংলা", "தமிழ்", "తెలుగు", "मराठी"):
             assert lang_label in root_res.text
         for forbidden in (
