@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     lid_model_path: str = "artifacts/lid_model.npz"
     lid_vocab_path: str = "artifacts/lid_vocab.json"
     lid_metadata_path: str = "artifacts/lid_metadata.json"
+    xlit_enabled: bool = True
+    xlit_en2indic_dir: str = "artifacts/xlit_en2indic_ct2"
+    xlit_indic2en_dir: str = "artifacts/xlit_indic2en_ct2"
+    xlit_metadata_path: str = "artifacts/xlit_metadata.json"
+    xlit_beam_size: int = Field(default=4, ge=1, le=8)
+    xlit_intra_threads: int = Field(default=2, ge=1, le=8)
 
     # Timeouts & Observability
     http_timeout_seconds: float = Field(default=20.0, gt=0.5, le=60.0)

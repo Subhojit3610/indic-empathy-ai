@@ -12,7 +12,7 @@ from typing import Any
 from urllib.parse import parse_qs
 
 import httpx
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 from app.auth import (
@@ -40,7 +40,10 @@ from app.schemas import (
     DetectResponse,
     HealthResponse,
     TokenScriptItem,
+    TransliterateRequest,
+    TransliterateResponse,
 )
+from app.transliteration import IndicTransliterator, resolve_language_for_pair
 
 logger = logging.getLogger(__name__)
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -120,6 +123,8 @@ def create_app(
                 classifier = pipeline.classifier
                 cache = pipeline.cache
                 language_detector = pipeline.language_detector
+                transliterator = pipeline.transliterator or IndicTransliterator(enabled=False)
+                llm = pipeline.llm
             else:
                 classifier = SentimentClassifier(
                     model_path=cfg.model_path,
@@ -129,6 +134,14 @@ def create_app(
                     model_path=cfg.lid_model_path,
                     vocab_path=cfg.lid_vocab_path,
                     metadata_path=cfg.lid_metadata_path,
+                )
+                transliterator = IndicTransliterator(
+                    en2indic_dir=cfg.xlit_en2indic_dir,
+                    indic2en_dir=cfg.xlit_indic2en_dir,
+                    metadata_path=cfg.xlit_metadata_path,
+                    enabled=cfg.xlit_enabled,
+                    beam_size=cfg.xlit_beam_size,
+                    intra_threads=cfg.xlit_intra_threads,
                 )
                 embedder = GeminiEmbeddingClient(
                     client=http_client,
@@ -163,11 +176,14 @@ def create_app(
                     cache=cache,
                     llm=llm,
                     language_detector=language_detector,
+                    transliterator=transliterator,
                 )
 
             fastapi_app.state.settings = cfg
             fastapi_app.state.classifier = classifier
             fastapi_app.state.language_detector = language_detector
+            fastapi_app.state.transliterator = transliterator
+            fastapi_app.state.llm = llm
             fastapi_app.state.cache = cache
             fastapi_app.state.pipeline = pipeline
             mem_stats = read_memory_stats()
@@ -277,6 +293,7 @@ def create_app(
         cfg: Settings = request.app.state.settings
         classifier: SentimentClassifier = request.app.state.classifier
         language_detector: LanguageDetector = request.app.state.language_detector
+        transliterator: IndicTransliterator = request.app.state.transliterator
         cache: SemanticCache = request.app.state.cache
         redis_reachable = await cache.ping()
         mem_stats = read_memory_stats()
@@ -286,6 +303,8 @@ def create_app(
             model_version=classifier.model_version,
             lid_loaded=language_detector.is_loaded,
             lid_version=language_detector.model_version,
+            transliterator_loaded=transliterator.is_loaded,
+            transliterator_version=transliterator.model_version,
             redis_configured=cache.enabled,
             redis_reachable=redis_reachable,
             gemini_configured=cfg.gemini_configured,
@@ -310,6 +329,60 @@ def create_app(
             tokens=[TokenScriptItem(token=t.token, script=t.script) for t in res.tokens],
             latency_ms=res.latency_ms,
         )
+
+    @fastapi_app.post("/transliterate", response_model=TransliterateResponse)
+    async def transliterate_text(
+        payload: TransliterateRequest,
+        request: Request,
+    ) -> TransliterateResponse:
+        """Transliterate Roman <-> Native Indic text via local CT2 int8 (or Gemma fallback)."""
+        from time import perf_counter
+
+        transliterator: IndicTransliterator = request.app.state.transliterator
+        llm: EmpatheticLLM = request.app.state.llm
+        try:
+            resolved_lang = resolve_language_for_pair(
+                payload.source_script, payload.target_script, payload.language
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        if transliterator.is_loaded or payload.source_script == payload.target_script:
+            res = transliterator.transliterate(
+                payload.text,
+                source_script=payload.source_script,
+                target_script=payload.target_script,
+                language=resolved_lang,
+                beam_size=payload.beam_size,
+            )
+            return TransliterateResponse(
+                text=res.text,
+                source_script=res.source_script,
+                target_script=res.target_script,
+                language=res.language,
+                words_transliterated=res.words_transliterated,
+                provider=res.provider,
+                latency_ms=res.latency_ms,
+            )
+
+        started = perf_counter()
+        fallback_text = await llm.transliterate_fallback(
+            payload.text,
+            source_script=payload.source_script,
+            target_script=payload.target_script,
+            language=resolved_lang,
+        )
+        if fallback_text is not None:
+            return TransliterateResponse(
+                text=fallback_text,
+                source_script=payload.source_script,
+                target_script=payload.target_script,
+                language=resolved_lang,
+                words_transliterated=len(payload.text.split()),
+                provider="gemini_fallback",
+                latency_ms=round((perf_counter() - started) * 1000.0, 3),
+            )
+        raise HTTPException(status_code=503, detail="Transliteration engine unavailable")
 
     @fastapi_app.post("/chat", response_model=ChatResponse)
     async def chat(payload: ChatRequest, request: Request) -> ChatResponse:

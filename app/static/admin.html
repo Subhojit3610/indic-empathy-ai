@@ -478,6 +478,7 @@
       <div class="status-metrics" id="healthBar">
         <span class="stat-pill">Model: <code id="hModel">-</code></span>
         <span class="stat-pill">LID: <code id="hLid">-</code></span>
+        <span class="stat-pill">Xlit: <code id="hXlit">-</code></span>
         <span class="stat-pill">Redis: <code id="hRedis">-</code></span>
         <span class="stat-pill">Groq: <code id="hGroq">-</code></span>
         <span class="ram-pill" title="Render Free 512 MB cap">
@@ -541,6 +542,7 @@
           <span class="badge cache" id="cacheBadge">Cache: -</span>
           <span class="badge neu" id="scriptTag">Script: -</span>
           <span class="badge neu" id="langTag">Language: -</span>
+          <span class="badge neu" id="xlitBadge">Script Enforced: -</span>
         </div>
 
         <div class="conf-meter">
@@ -590,6 +592,7 @@
           <div class="latency-card"><div class="latency-label">ONNX Classifier</div><div class="latency-val" id="latClass">0 ms</div></div>
           <div class="latency-card"><div class="latency-label">Semantic Search</div><div class="latency-val" id="latSem">0 ms</div></div>
           <div class="latency-card"><div class="latency-label">Reply LLM</div><div class="latency-val" id="latLlm">0 ms</div></div>
+          <div class="latency-card"><div class="latency-label">Transliteration</div><div class="latency-val" id="latXlit">0 ms</div></div>
           <div class="latency-card"><div class="latency-label">Cache Write</div><div class="latency-val" id="latWrite">0 ms</div></div>
         </div>
 
@@ -599,6 +602,59 @@
         </details>
       </section>
     </div>
+
+    <section class="card" aria-label="Transliteration Playground">
+      <div class="card-header">
+        <h2>Transliteration Playground (POST /transliterate)</h2>
+        <span class="badge neu" id="xlitPlaygroundMeta">Provider: -</span>
+      </div>
+      <div class="preset-wrap">
+        <button type="button" class="preset-btn" data-xlit='{"text":"aaj office mein bahut accha laga","source_script":"Latin","target_script":"Devanagari","language":"hi"}'>Hindi (Roman → देवनागरी)</button>
+        <button type="button" class="preset-btn" data-xlit='{"text":"आज काम बहुत अच्छा रहा","source_script":"Devanagari","target_script":"Latin","language":"hi"}'>Hindi (देवनागरी → Roman)</button>
+        <button type="button" class="preset-btn" data-xlit='{"text":"aj office ta khub bhalo laglo","source_script":"Latin","target_script":"Bengali","language":"bn"}'>Bengali (Roman → বাংলা)</button>
+        <button type="button" class="preset-btn" data-xlit='{"text":"indru romba nalla naal","source_script":"Latin","target_script":"Tamil","language":"ta"}'>Tamil (Roman → தமிழ்)</button>
+        <button type="button" class="preset-btn" data-xlit='{"text":"ee roju chala bagundi","source_script":"Latin","target_script":"Telugu","language":"te"}'>Telugu (Roman → తెలుగు)</button>
+        <button type="button" class="preset-btn" data-xlit='{"text":"आज मला कामावर खूप आनंद झाला","source_script":"Devanagari","target_script":"Latin","language":"mr"}'>Marathi (देवनागरी → Roman)</button>
+      </div>
+      <form id="xlitForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <label style="font-size:0.84rem;font-weight:600;">Source:
+            <select id="xlitSrc" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);font:inherit;">
+              <option value="Latin" selected>Latin</option>
+              <option value="Devanagari">Devanagari</option>
+              <option value="Bengali">Bengali</option>
+              <option value="Tamil">Tamil</option>
+              <option value="Telugu">Telugu</option>
+            </select>
+          </label>
+          <label style="font-size:0.84rem;font-weight:600;">Target:
+            <select id="xlitTgt" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);font:inherit;">
+              <option value="Devanagari" selected>Devanagari</option>
+              <option value="Bengali">Bengali</option>
+              <option value="Tamil">Tamil</option>
+              <option value="Telugu">Telugu</option>
+              <option value="Latin">Latin</option>
+            </select>
+          </label>
+          <label style="font-size:0.84rem;font-weight:600;">Language:
+            <select id="xlitLang" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);font:inherit;">
+              <option value="">Auto (from script)</option>
+              <option value="hi">hi (Hindi)</option>
+              <option value="mr">mr (Marathi)</option>
+              <option value="bn">bn (Bengali)</option>
+              <option value="ta">ta (Tamil)</option>
+              <option value="te">te (Telugu)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn-primary" id="xlitRunBtn">Transliterate</button>
+        </div>
+        <textarea id="xlitInput" style="min-height:76px;" placeholder="Type Romanized or Indic text to transliterate..."></textarea>
+      </form>
+      <div>
+        <div style="font-size:0.84rem;font-weight:600;color:var(--ink-muted);margin-bottom:6px;">Transliterated Output</div>
+        <div class="reply-box" id="xlitOutput">Run /transliterate to inspect CTranslate2 int8 output and latency.</div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -618,6 +674,7 @@
         const h = await res.json();
         document.getElementById("hModel").textContent = h.model_version || "-";
         document.getElementById("hLid").textContent = h.lid_loaded ? (h.lid_version || "Loaded") : "Heuristic";
+        document.getElementById("hXlit").textContent = h.transliterator_loaded ? (h.transliterator_version || "CT2 int8") : "Unloaded";
         document.getElementById("hRedis").textContent = h.redis_reachable ? "Connected" : (h.redis_configured ? "Unreachable" : "Bypassed");
         document.getElementById("hGroq").textContent = h.groq_configured ? "Ready" : "Not set";
 
@@ -687,6 +744,9 @@
 
       document.getElementById("scriptTag").textContent = `Script: ${data.detected_script}`;
       document.getElementById("langTag").textContent = `Language: ${data.detected_language || "v1-pending"}`;
+      const xlitBadge = document.getElementById("xlitBadge");
+      xlitBadge.textContent = `Script Enforced: ${data.transliteration_applied ? "Yes" : "No"}`;
+      xlitBadge.className = "badge " + (data.transliteration_applied ? "cache" : "neu");
 
       document.getElementById("confLabel").textContent = `${data.confidence_pct.toFixed(1)}%`;
       document.getElementById("confFill").style.width = `${Math.min(100, Math.max(0, data.confidence_pct))}%`;
@@ -708,6 +768,7 @@
       document.getElementById("latClass").textContent = `${(l.classifier_ms ?? 0).toFixed(1)} ms`;
       document.getElementById("latSem").textContent = `${(l.semantic_search_ms ?? 0).toFixed(1)} ms`;
       document.getElementById("latLlm").textContent = `${(l.llm_ms ?? 0).toFixed(1)} ms`;
+      document.getElementById("latXlit").textContent = `${(l.transliteration_ms ?? 0).toFixed(1)} ms`;
       document.getElementById("latWrite").textContent = `${(l.cache_write_ms ?? 0).toFixed(1)} ms`;
 
       document.getElementById("rawJson").textContent = JSON.stringify(
@@ -793,6 +854,60 @@
     });
 
     refreshHealthBtn.addEventListener("click", loadHealth);
+
+    const xlitForm = document.getElementById("xlitForm");
+    const xlitInput = document.getElementById("xlitInput");
+    const xlitSrc = document.getElementById("xlitSrc");
+    const xlitTgt = document.getElementById("xlitTgt");
+    const xlitLang = document.getElementById("xlitLang");
+    const xlitRunBtn = document.getElementById("xlitRunBtn");
+
+    async function runTransliterate() {
+      const clean = xlitInput.value.trim();
+      if (!clean) return;
+      xlitRunBtn.disabled = true;
+      try {
+        const body = {
+          text: clean,
+          source_script: xlitSrc.value,
+          target_script: xlitTgt.value
+        };
+        if (xlitLang.value) body.language = xlitLang.value;
+        const res = await fetch("/transliterate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById("xlitOutput").textContent = `Error ${res.status}: ${data.detail || "Request failed"}`;
+          document.getElementById("xlitPlaygroundMeta").textContent = "Status: Error";
+          return;
+        }
+        document.getElementById("xlitOutput").textContent = data.text;
+        document.getElementById("xlitPlaygroundMeta").textContent =
+          `${data.provider} · ${data.language} · ${data.words_transliterated} words · ${data.latency_ms.toFixed(2)} ms`;
+      } finally {
+        xlitRunBtn.disabled = false;
+      }
+    }
+
+    document.querySelectorAll("[data-xlit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cfg = JSON.parse(btn.getAttribute("data-xlit") || "{}");
+        xlitInput.value = cfg.text || "";
+        xlitSrc.value = cfg.source_script || "Latin";
+        xlitTgt.value = cfg.target_script || "Devanagari";
+        xlitLang.value = cfg.language || "";
+        runTransliterate();
+      });
+    });
+
+    xlitForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      runTransliterate();
+    });
+
     loadHealth();
   </script>
 </body>

@@ -210,11 +210,12 @@ class EmpatheticLLM:
         system_prompt: str,
         user_prompt: str,
         timeout: float | None = None,
+        temperature: float = 0.7,
     ) -> str:
         url = f"{self.GEMINI_BASE_URL}/models/{self._gemini_model}:generateContent"
         headers = {"x-goog-api-key": self._gemini_key, "Content-Type": "application/json"}
         generation_config: dict[str, Any] = {
-            "temperature": 0.7,
+            "temperature": temperature,
             "maxOutputTokens": 180,
         }
         if "gemma-4" in self._gemini_model.lower():
@@ -343,3 +344,32 @@ class EmpatheticLLM:
             degraded=True,
             degraded_reason=reason,
         )
+
+    async def transliterate_fallback(
+        self,
+        text: str,
+        *,
+        source_script: str,
+        target_script: str,
+        language: str,
+    ) -> str | None:
+        """Best-effort Gemini/Gemma fallback transliteration when local CT2 is unavailable."""
+        if not self._gemini_key:
+            return None
+        system_prompt = (
+            f"You are a strict phonetic transliterator for language '{language}'. "
+            f"Transliterate the input strictly from {source_script} script to {target_script} "
+            "script without translating meaning, and return ONLY the transliterated text."
+        )
+        try:
+            return await self._call_gemini(
+                system_prompt,
+                text,
+                timeout=min(self._timeout, 10.0),
+                temperature=0.0,
+            )
+        except Exception as exc:
+            log_event(
+                logger, logging.WARNING, "gemini_transliterate_fallback_failed", error=str(exc)
+            )
+            return None

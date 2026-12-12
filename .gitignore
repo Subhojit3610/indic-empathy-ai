@@ -25,6 +25,7 @@ htmlcov/
 
 # Local training data & raw parquet/cache artifacts (keep artifacts/* and data/embeddings_cache.npz < 20 MB)
 data/*
+data/indicxlit_raw/
 !data/embeddings_cache.npz
 *.npz
 !data/embeddings_cache.npz

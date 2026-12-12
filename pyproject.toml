@@ -17,6 +17,7 @@ dependencies = [
     "numpy>=1.26,<3.0",
     "onnxruntime>=1.19,<2.0",
     "upstash-redis>=1.2,<2.0",
+    "ctranslate2>=4.5,<5.0",
 ]
 
 [project.optional-dependencies]

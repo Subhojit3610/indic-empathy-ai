@@ -62,6 +62,41 @@ class DetectResponse(BaseModel):
     latency_ms: float = 0.0
 
 
+class TransliterateRequest(BaseModel):
+    """Incoming payload for Roman <-> Native Indic transliteration."""
+
+    text: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Input text to transliterate.",
+    )
+    source_script: Literal["Devanagari", "Bengali", "Tamil", "Telugu", "Latin"]
+    target_script: Literal["Devanagari", "Bengali", "Tamil", "Telugu", "Latin"]
+    language: Literal["hi", "bn", "ta", "te", "mr"] | None = None
+    beam_size: int | None = Field(default=None, ge=1, le=4)
+
+    @field_validator("text")
+    @classmethod
+    def _strip_non_empty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("text must not be empty or whitespace only")
+        return cleaned
+
+
+class TransliterateResponse(BaseModel):
+    """Structured response returned by POST /transliterate."""
+
+    text: str
+    source_script: str
+    target_script: str
+    language: str
+    words_transliterated: int = 0
+    provider: Literal["indicxlit_ct2", "noop", "gemini_fallback"]
+    latency_ms: float = 0.0
+
+
 class LatencyBreakdown(BaseModel):
     """Per-stage execution latency in milliseconds."""
 
@@ -70,6 +105,7 @@ class LatencyBreakdown(BaseModel):
     classifier_ms: float = 0.0
     semantic_search_ms: float = 0.0
     llm_ms: float = 0.0
+    transliteration_ms: float = 0.0
     cache_write_ms: float = 0.0
     total_ms: float = 0.0
 
@@ -97,6 +133,7 @@ class ChatResponse(BaseModel):
     provider: Literal["cache", "gemini", "groq", "fallback"]
     degraded: bool = False
     degraded_reason: str | None = None
+    transliteration_applied: bool = False
     latency_ms: LatencyBreakdown
 
 
@@ -108,6 +145,8 @@ class HealthResponse(BaseModel):
     model_version: str
     lid_loaded: bool = False
     lid_version: str | None = None
+    transliterator_loaded: bool = False
+    transliterator_version: str | None = None
     redis_configured: bool
     redis_reachable: bool | None = None
     gemini_configured: bool

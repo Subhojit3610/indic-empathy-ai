@@ -1,0 +1,303 @@
+{
+  "model_version": "indicxlit-v1.0-ct2-int8",
+  "converted_at_utc": "2026-12-12T14:35:36.704769+00:00",
+  "ctranslate2_version": "4.9.2",
+  "directions": {
+    "en2indic": {
+      "direction": "en2indic",
+      "output_dir": "artifacts\\xlit_en2indic_ct2",
+      "size_bytes": 12858757,
+      "src_vocab_size": 54,
+      "tgt_vocab_size": 806,
+      "layers": [
+        6,
+        6
+      ],
+      "heads": 4,
+      "embed_dim": 256,
+      "quantization": "int8"
+    },
+    "indic2en": {
+      "direction": "indic2en",
+      "output_dir": "artifacts\\xlit_indic2en_ct2",
+      "size_bytes": 12663237,
+      "src_vocab_size": 806,
+      "tgt_vocab_size": 54,
+      "layers": [
+        6,
+        6
+      ],
+      "heads": 4,
+      "embed_dim": 256,
+      "quantization": "int8"
+    }
+  },
+  "smoke_checks": {
+    "en2indic": [
+      {
+        "lang": "hi",
+        "src": "namaste",
+        "pred": "नमस्ते",
+        "expected": "नमस्ते"
+      },
+      {
+        "lang": "hi",
+        "src": "bharat",
+        "pred": "भारत",
+        "expected": "भारत"
+      },
+      {
+        "lang": "bn",
+        "src": "aaj",
+        "pred": "আজ",
+        "expected": "আজ"
+      },
+      {
+        "lang": "bn",
+        "src": "pratisangkhyaay",
+        "pred": "প্রতিসংখ্যায়",
+        "expected": "প্রতিসংখ্যায়"
+      },
+      {
+        "lang": "ta",
+        "src": "indru",
+        "pred": "இன்று",
+        "expected": "இன்று"
+      },
+      {
+        "lang": "te",
+        "src": "telugu",
+        "pred": "తెలుగు",
+        "expected": "తెలుగు"
+      },
+      {
+        "lang": "mr",
+        "src": "maharashtra",
+        "pred": "महाराष्ट्र",
+        "expected": "महाराष्ट्र"
+      }
+    ],
+    "indic2en": [
+      {
+        "lang": "hi",
+        "src": "नमस्ते",
+        "pred": "namaste",
+        "expected": "namaste"
+      },
+      {
+        "lang": "hi",
+        "src": "भारत",
+        "pred": "bhaarat",
+        "expected": "bharat"
+      },
+      {
+        "lang": "bn",
+        "src": "আজ",
+        "pred": "aaz",
+        "expected": "aaj"
+      },
+      {
+        "lang": "ta",
+        "src": "இன்று",
+        "pred": "intru",
+        "expected": "indru"
+      },
+      {
+        "lang": "te",
+        "src": "తెలుగు",
+        "pred": "telugu",
+        "expected": "telugu"
+      },
+      {
+        "lang": "mr",
+        "src": "महाराष्ट्र",
+        "pred": "maharashtra",
+        "expected": "maharashtra"
+      }
+    ]
+  },
+  "aksharantar_evaluation": {
+    "max_words_per_lang": 2000,
+    "beam_size": 4,
+    "directions": {
+      "en2indic": {
+        "hi": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.578,
+          "top1_ci95": [
+            0.557,
+            0.5995
+          ],
+          "cer": 0.0988,
+          "misses": 844,
+          "error_breakdown": {
+            "vowel_length_or_matra": 325,
+            "schwa_or_halant": 39,
+            "nasal_or_nukta": 81,
+            "consonant_or_other": 399
+          }
+        },
+        "bn": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.5575,
+          "top1_ci95": [
+            0.536,
+            0.5795
+          ],
+          "cer": 0.1126,
+          "misses": 885,
+          "error_breakdown": {
+            "vowel_length_or_matra": 371,
+            "schwa_or_halant": 27,
+            "nasal_or_nukta": 7,
+            "consonant_or_other": 480
+          }
+        },
+        "ta": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.662,
+          "top1_ci95": [
+            0.6415,
+            0.683
+          ],
+          "cer": 0.0733,
+          "misses": 676,
+          "error_breakdown": {
+            "vowel_length_or_matra": 266,
+            "schwa_or_halant": 3,
+            "nasal_or_nukta": 7,
+            "consonant_or_other": 400
+          }
+        },
+        "te": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.725,
+          "top1_ci95": [
+            0.705,
+            0.7455
+          ],
+          "cer": 0.053,
+          "misses": 550,
+          "error_breakdown": {
+            "vowel_length_or_matra": 274,
+            "schwa_or_halant": 13,
+            "nasal_or_nukta": 1,
+            "consonant_or_other": 262
+          }
+        },
+        "mr": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.614,
+          "top1_ci95": [
+            0.5935,
+            0.6355
+          ],
+          "cer": 0.0874,
+          "misses": 772,
+          "error_breakdown": {
+            "vowel_length_or_matra": 303,
+            "schwa_or_halant": 27,
+            "nasal_or_nukta": 23,
+            "consonant_or_other": 419
+          }
+        }
+      },
+      "indic2en": {
+        "hi": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.625,
+          "top1_ci95": [
+            0.6045,
+            0.6465
+          ],
+          "cer": 0.082,
+          "misses": 750,
+          "error_breakdown": {
+            "vowel_length_or_matra": 182,
+            "schwa_or_halant": 243,
+            "nasal_or_nukta": 6,
+            "consonant_or_other": 319
+          }
+        },
+        "bn": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.507,
+          "top1_ci95": [
+            0.484,
+            0.529
+          ],
+          "cer": 0.1342,
+          "misses": 986,
+          "error_breakdown": {
+            "vowel_length_or_matra": 336,
+            "schwa_or_halant": 174,
+            "nasal_or_nukta": 5,
+            "consonant_or_other": 471
+          }
+        },
+        "ta": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.5375,
+          "top1_ci95": [
+            0.516,
+            0.56
+          ],
+          "cer": 0.0872,
+          "misses": 925,
+          "error_breakdown": {
+            "vowel_length_or_matra": 106,
+            "schwa_or_halant": 96,
+            "nasal_or_nukta": 4,
+            "consonant_or_other": 719
+          }
+        },
+        "te": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.649,
+          "top1_ci95": [
+            0.628,
+            0.6695
+          ],
+          "cer": 0.0575,
+          "misses": 702,
+          "error_breakdown": {
+            "vowel_length_or_matra": 169,
+            "schwa_or_halant": 171,
+            "nasal_or_nukta": 16,
+            "consonant_or_other": 346
+          }
+        },
+        "mr": {
+          "n_unique_words": 2000,
+          "top1_accuracy": 0.6255,
+          "top1_ci95": [
+            0.604,
+            0.6465
+          ],
+          "cer": 0.086,
+          "misses": 749,
+          "error_breakdown": {
+            "vowel_length_or_matra": 223,
+            "schwa_or_halant": 221,
+            "nasal_or_nukta": 10,
+            "consonant_or_other": 295
+          }
+        }
+      }
+    },
+    "uncached_cpu_latency_ms": {
+      "en2indic_single_word_ms": {
+        "p50": 25.148,
+        "p95": 39.325
+      },
+      "indic2en_single_word_ms": {
+        "p50": 26.74,
+        "p95": 40.959
+      },
+      "en2indic_6word_sentence_ms": {
+        "p50": 67.75,
+        "p95": 102.469
+      }
+    }
+  }
+}
