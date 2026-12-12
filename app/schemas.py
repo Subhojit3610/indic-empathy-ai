@@ -24,6 +24,44 @@ class ChatRequest(BaseModel):
         return cleaned
 
 
+class DetectRequest(BaseModel):
+    """Incoming text payload for Phase 1 script and language identification."""
+
+    text: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Input text to inspect for script, language, and code-mixing.",
+    )
+
+    @field_validator("text")
+    @classmethod
+    def _strip_non_empty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("text must not be empty or whitespace only")
+        return cleaned
+
+
+class TokenScriptItem(BaseModel):
+    """Single normalized token paired with its Unicode script."""
+
+    token: str
+    script: str
+
+
+class DetectResponse(BaseModel):
+    """Structured language identification response returned by POST /detect."""
+
+    language: str
+    script: str
+    is_code_mixed: bool
+    confidence: float = Field(ge=0.0, le=1.0)
+    normalized_text: str
+    tokens: list[TokenScriptItem]
+    latency_ms: float = 0.0
+
+
 class LatencyBreakdown(BaseModel):
     """Per-stage execution latency in milliseconds."""
 
@@ -68,6 +106,8 @@ class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     classifier_loaded: bool
     model_version: str
+    lid_loaded: bool = False
+    lid_version: str | None = None
     redis_configured: bool
     redis_reachable: bool | None = None
     gemini_configured: bool

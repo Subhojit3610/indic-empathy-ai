@@ -28,11 +28,19 @@ from app.cache import SemanticCache
 from app.classifier import SentimentClassifier
 from app.config import Settings, get_settings
 from app.embeddings import GeminiEmbeddingClient
+from app.language.lid import LanguageDetector
 from app.llm import EmpatheticLLM
 from app.logging_utils import configure_logging, log_event
 from app.memory import read_memory_stats
 from app.pipeline import CompanionPipeline
-from app.schemas import ChatRequest, ChatResponse, HealthResponse
+from app.schemas import (
+    ChatRequest,
+    ChatResponse,
+    DetectRequest,
+    DetectResponse,
+    HealthResponse,
+    TokenScriptItem,
+)
 
 logger = logging.getLogger(__name__)
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -111,10 +119,16 @@ def create_app(
                 pipeline = pipeline_override
                 classifier = pipeline.classifier
                 cache = pipeline.cache
+                language_detector = pipeline.language_detector
             else:
                 classifier = SentimentClassifier(
                     model_path=cfg.model_path,
                     metadata_path=cfg.model_metadata_path,
+                )
+                language_detector = LanguageDetector(
+                    model_path=cfg.lid_model_path,
+                    vocab_path=cfg.lid_vocab_path,
+                    metadata_path=cfg.lid_metadata_path,
                 )
                 embedder = GeminiEmbeddingClient(
                     client=http_client,
@@ -148,10 +162,12 @@ def create_app(
                     embedder=embedder,
                     cache=cache,
                     llm=llm,
+                    language_detector=language_detector,
                 )
 
             fastapi_app.state.settings = cfg
             fastapi_app.state.classifier = classifier
+            fastapi_app.state.language_detector = language_detector
             fastapi_app.state.cache = cache
             fastapi_app.state.pipeline = pipeline
             mem_stats = read_memory_stats()
@@ -260,6 +276,7 @@ def create_app(
     async def health(request: Request) -> HealthResponse:
         cfg: Settings = request.app.state.settings
         classifier: SentimentClassifier = request.app.state.classifier
+        language_detector: LanguageDetector = request.app.state.language_detector
         cache: SemanticCache = request.app.state.cache
         redis_reachable = await cache.ping()
         mem_stats = read_memory_stats()
@@ -267,6 +284,8 @@ def create_app(
             status="ok" if classifier.is_loaded else "degraded",
             classifier_loaded=classifier.is_loaded,
             model_version=classifier.model_version,
+            lid_loaded=language_detector.is_loaded,
+            lid_version=language_detector.model_version,
             redis_configured=cache.enabled,
             redis_reachable=redis_reachable,
             gemini_configured=cfg.gemini_configured,
@@ -275,6 +294,21 @@ def create_app(
             memory_rss_mb=mem_stats["memory_rss_mb"],
             memory_peak_mb=mem_stats["memory_peak_mb"],
             container_memory_mb=mem_stats["container_memory_mb"],
+        )
+
+    @fastapi_app.post("/detect", response_model=DetectResponse)
+    async def detect_language(payload: DetectRequest, request: Request) -> DetectResponse:
+        """Detect Unicode script, ISO language, code-mixing, and normalized cache text."""
+        language_detector: LanguageDetector = request.app.state.language_detector
+        res = language_detector.detect(payload.text)
+        return DetectResponse(
+            language=res.language,
+            script=res.script,
+            is_code_mixed=res.is_code_mixed,
+            confidence=res.confidence,
+            normalized_text=res.normalized_text,
+            tokens=[TokenScriptItem(token=t.token, script=t.script) for t in res.tokens],
+            latency_ms=res.latency_ms,
         )
 
     @fastapi_app.post("/chat", response_model=ChatResponse)

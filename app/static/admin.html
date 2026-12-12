@@ -348,6 +348,63 @@
       font-size: 0.86rem;
     }
 
+    .lang-panel {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lang-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lang-panel-head h3 {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .norm-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      word-break: break-word;
+    }
+
+    .token-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .token-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-size: 0.76rem;
+    }
+
+    .token-chip span {
+      color: var(--ink-muted);
+      font-size: 0.72rem;
+      font-family: var(--mono);
+    }
+
     .latency-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
@@ -420,6 +477,7 @@
 
       <div class="status-metrics" id="healthBar">
         <span class="stat-pill">Model: <code id="hModel">-</code></span>
+        <span class="stat-pill">LID: <code id="hLid">-</code></span>
         <span class="stat-pill">Redis: <code id="hRedis">-</code></span>
         <span class="stat-pill">Groq: <code id="hGroq">-</code></span>
         <span class="ram-pill" title="Render Free 512 MB cap">
@@ -451,6 +509,9 @@
           <button type="button" class="preset-btn" data-preset="hi there">Short &lt;4 Token</button>
           <button type="button" class="preset-btn" data-preset="आज काम बहुत अच्छा रहा और मन खुश है">Devanagari</button>
           <button type="button" class="preset-btn" data-preset="আজকের খাবারটা একদমই ভালো হয়নি">Bengali</button>
+          <button type="button" class="preset-btn" data-preset="mujhe यह बहुत accha laga">Mixed Hinglish</button>
+          <button type="button" class="preset-btn" data-preset="आज मला कामावर खूप आनंद झाला">Marathi</button>
+          <button type="button" class="preset-btn" data-preset="bohooooot achhaaa laga yaar">Variant Norm</button>
         </div>
 
         <form id="probeForm" style="display:flex;flex-direction:column;gap:12px;">
@@ -458,6 +519,7 @@
           <textarea id="probeInput" placeholder="Enter Indic, Hinglish, or English text to inspect the pipeline..."></textarea>
           <div class="actions-row">
             <button type="submit" class="btn-primary" id="runBtn">Run Pipeline</button>
+            <button type="button" class="btn-secondary" id="detectOnlyBtn">Run /detect Only</button>
             <button type="button" class="btn-secondary" id="resendExactBtn" disabled>Re-send Exact</button>
           </div>
         </form>
@@ -494,6 +556,33 @@
           <span id="semQuery"></span> — Cosine <strong id="semSim"></strong> (<span id="semScript"></span>)
         </div>
 
+        <div class="lang-panel" aria-label="Language Layer Monitor">
+          <div class="lang-panel-head">
+            <h3>Language Layer (/detect)</h3>
+            <span class="badge neu" id="detectLatencyBadge">Detect: 0.0 ms</span>
+          </div>
+          <div class="badge-row">
+            <span class="badge cache" id="lidLangBadge">LID Language: -</span>
+            <span class="badge neu" id="lidScriptBadge">Unicode Script: -</span>
+            <span class="badge neu" id="lidMixedBadge">Code-Mixed: -</span>
+          </div>
+          <div class="conf-meter">
+            <div class="conf-head">
+              <span>LID Confidence</span>
+              <strong id="lidConfLabel">0.0%</strong>
+            </div>
+            <div class="conf-track"><div class="conf-fill" id="lidConfFill"></div></div>
+          </div>
+          <div>
+            <div class="latency-label">Normalized Cache Key Text</div>
+            <div class="norm-box" id="lidNormText">-</div>
+          </div>
+          <div>
+            <div class="latency-label">Per-Token Script Breakdown</div>
+            <div class="token-chips" id="lidTokens"></div>
+          </div>
+        </div>
+
         <div class="latency-grid">
           <div class="latency-card"><div class="latency-label">Total</div><div class="latency-val" id="latTotal">0 ms</div></div>
           <div class="latency-card"><div class="latency-label">Cache Lookup</div><div class="latency-val" id="latLookup">0 ms</div></div>
@@ -516,6 +605,7 @@
     const probeForm = document.getElementById("probeForm");
     const probeInput = document.getElementById("probeInput");
     const runBtn = document.getElementById("runBtn");
+    const detectOnlyBtn = document.getElementById("detectOnlyBtn");
     const resendExactBtn = document.getElementById("resendExactBtn");
     const refreshHealthBtn = document.getElementById("refreshHealthBtn");
 
@@ -527,6 +617,7 @@
         if (!res.ok) return;
         const h = await res.json();
         document.getElementById("hModel").textContent = h.model_version || "-";
+        document.getElementById("hLid").textContent = h.lid_loaded ? (h.lid_version || "Loaded") : "Heuristic";
         document.getElementById("hRedis").textContent = h.redis_reachable ? "Connected" : (h.redis_configured ? "Unreachable" : "Bypassed");
         document.getElementById("hGroq").textContent = h.groq_configured ? "Ready" : "Not set";
 
@@ -544,7 +635,36 @@
       }
     }
 
-    function renderResult(data) {
+    function renderDetect(detectData) {
+      if (!detectData) return;
+      document.getElementById("lidLangBadge").textContent = `LID Language: ${detectData.language || "-"}`;
+      document.getElementById("lidScriptBadge").textContent = `Unicode Script: ${detectData.script || "-"}`;
+      const mixedBadge = document.getElementById("lidMixedBadge");
+      mixedBadge.textContent = `Code-Mixed: ${detectData.is_code_mixed ? "Yes" : "No"}`;
+      mixedBadge.className = "badge " + (detectData.is_code_mixed ? "warn" : "neu");
+      document.getElementById("detectLatencyBadge").textContent = `Detect: ${(detectData.latency_ms ?? 0).toFixed(2)} ms`;
+
+      const pct = Math.min(100, Math.max(0, (detectData.confidence ?? 0) * 100));
+      document.getElementById("lidConfLabel").textContent = `${pct.toFixed(1)}%`;
+      document.getElementById("lidConfFill").style.width = `${pct}%`;
+      document.getElementById("lidNormText").textContent = detectData.normalized_text || "-";
+
+      const tokensWrap = document.getElementById("lidTokens");
+      tokensWrap.textContent = "";
+      (detectData.tokens || []).forEach((item) => {
+        const chip = document.createElement("span");
+        chip.className = "token-chip";
+        const tokText = document.createTextNode(`${item.token} · `);
+        const scrTag = document.createElement("span");
+        scrTag.textContent = item.script;
+        chip.appendChild(tokText);
+        chip.appendChild(scrTag);
+        tokensWrap.appendChild(chip);
+      });
+    }
+
+    function renderResult(data, detectData = null) {
+      renderDetect(detectData);
       document.getElementById("replyPreview").textContent = data.reply;
 
       const sBadge = document.getElementById("sentimentBadge");
@@ -590,7 +710,11 @@
       document.getElementById("latLlm").textContent = `${(l.llm_ms ?? 0).toFixed(1)} ms`;
       document.getElementById("latWrite").textContent = `${(l.cache_write_ms ?? 0).toFixed(1)} ms`;
 
-      document.getElementById("rawJson").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("rawJson").textContent = JSON.stringify(
+        detectData ? { detect: detectData, chat: data } : data,
+        null,
+        2
+      );
       loadHealth();
     }
 
@@ -598,19 +722,49 @@
       const clean = text.trim();
       if (!clean) return;
       runBtn.disabled = true;
+      detectOnlyBtn.disabled = true;
       resendExactBtn.disabled = true;
       try {
-        const res = await fetch("/chat", {
+        const [detectRes, chatRes] = await Promise.all([
+          fetch("/detect", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: clean })
+          }),
+          fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: clean })
+          })
+        ]);
+        const detectData = detectRes.ok ? await detectRes.json() : null;
+        const chatData = await chatRes.json();
+        lastSentText = clean;
+        renderResult(chatData, detectData);
+      } finally {
+        runBtn.disabled = false;
+        detectOnlyBtn.disabled = false;
+        resendExactBtn.disabled = !lastSentText;
+      }
+    }
+
+    async function runDetectOnly(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      runBtn.disabled = true;
+      detectOnlyBtn.disabled = true;
+      try {
+        const res = await fetch("/detect", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: clean })
         });
-        const data = await res.json();
-        lastSentText = clean;
-        renderResult(data);
+        const detectData = await res.json();
+        renderDetect(detectData);
+        document.getElementById("rawJson").textContent = JSON.stringify({ detect: detectData }, null, 2);
       } finally {
         runBtn.disabled = false;
-        resendExactBtn.disabled = !lastSentText;
+        detectOnlyBtn.disabled = false;
       }
     }
 
@@ -625,6 +779,10 @@
     probeForm.addEventListener("submit", (event) => {
       event.preventDefault();
       runProbe(probeInput.value);
+    });
+
+    detectOnlyBtn.addEventListener("click", () => {
+      runDetectOnly(probeInput.value);
     });
 
     resendExactBtn.addEventListener("click", () => {

@@ -28,6 +28,7 @@ data/*
 !data/embeddings_cache.npz
 *.npz
 !data/embeddings_cache.npz
+!artifacts/*.npz
 *.parquet
 
 # OS / IDE

@@ -1,0 +1,338 @@
+{
+  "model_version": "1.0.0-dakshina-charwb-lr",
+  "artifact_format": "numpy_tfidf_lr",
+  "export_note": "skl2onnx does not support TfidfVectorizer(analyzer='char_wb'); exported exact float32 vocab/idf/coef/intercept to lid_model.npz + lid_vocab.json (verified max_abs_diff=2.38e-07 < 1e-5).",
+  "trained_at_utc": "2026-12-11T08:33:30.744928+00:00",
+  "classes": [
+    "bn",
+    "en",
+    "hi",
+    "mr",
+    "ta",
+    "te"
+  ],
+  "best_c": 2.0,
+  "cv_scores_by_c": {
+    "0.5": 0.9497,
+    "1.0": 0.9518,
+    "2.0": 0.9527,
+    "4.0": 0.9487
+  },
+  "vocab_size": 40000,
+  "dataset_sources": {
+    "cidcodes/dakshina-romanized-bitext": 34783,
+    "ai4bharat/IndicSentiment": 1131,
+    "airzipm/sentiment-dataset-en-hi-hinglish-v2": 3369
+  },
+  "split_sizes": {
+    "total": 39283,
+    "train": 31424,
+    "test": 7859,
+    "train_by_lang_script": {
+      "bn_latin": 3991,
+      "en_latin": 3600,
+      "hi_devanagari": 3974,
+      "hi_latin": 3974,
+      "mr_devanagari": 3971,
+      "mr_latin": 3971,
+      "ta_latin": 3969,
+      "te_latin": 3974
+    },
+    "test_by_lang_script": {
+      "bn_latin": 998,
+      "en_latin": 900,
+      "hi_devanagari": 994,
+      "hi_latin": 994,
+      "mr_devanagari": 993,
+      "mr_latin": 993,
+      "ta_latin": 993,
+      "te_latin": 994
+    }
+  },
+  "cv_5fold_oof_metrics": {
+    "n": 31424,
+    "accuracy": 0.9504,
+    "macro_f1": 0.9527,
+    "macro_f1_ci95": [
+      0.9503,
+      0.955
+    ],
+    "per_language": {
+      "bn": {
+        "f1": 0.9455,
+        "f1_ci95": [
+          0.9402,
+          0.9503
+        ],
+        "support": 3991
+      },
+      "en": {
+        "f1": 0.9846,
+        "f1_ci95": [
+          0.9816,
+          0.9873
+        ],
+        "support": 3600
+      },
+      "hi": {
+        "f1": 0.947,
+        "f1_ci95": [
+          0.9434,
+          0.9506
+        ],
+        "support": 7948
+      },
+      "mr": {
+        "f1": 0.9429,
+        "f1_ci95": [
+          0.9392,
+          0.9465
+        ],
+        "support": 7942
+      },
+      "ta": {
+        "f1": 0.9611,
+        "f1_ci95": [
+          0.9568,
+          0.9653
+        ],
+        "support": 3969
+      },
+      "te": {
+        "f1": 0.9351,
+        "f1_ci95": [
+          0.9294,
+          0.941
+        ],
+        "support": 3974
+      }
+    }
+  },
+  "test_metrics_overall": {
+    "n": 7859,
+    "accuracy": 0.9534,
+    "macro_f1": 0.956,
+    "macro_f1_ci95": [
+      0.9514,
+      0.9604
+    ],
+    "per_language": {
+      "bn": {
+        "f1": 0.9533,
+        "f1_ci95": [
+          0.9439,
+          0.9625
+        ],
+        "support": 998
+      },
+      "en": {
+        "f1": 0.983,
+        "f1_ci95": [
+          0.9766,
+          0.9885
+        ],
+        "support": 900
+      },
+      "hi": {
+        "f1": 0.9479,
+        "f1_ci95": [
+          0.9405,
+          0.9547
+        ],
+        "support": 1988
+      },
+      "mr": {
+        "f1": 0.9461,
+        "f1_ci95": [
+          0.9393,
+          0.9527
+        ],
+        "support": 1986
+      },
+      "ta": {
+        "f1": 0.9653,
+        "f1_ci95": [
+          0.9566,
+          0.973
+        ],
+        "support": 993
+      },
+      "te": {
+        "f1": 0.94,
+        "f1_ci95": [
+          0.9293,
+          0.9509
+        ],
+        "support": 994
+      }
+    }
+  },
+  "test_metrics_latin": {
+    "n": 5872,
+    "accuracy": 0.9511,
+    "macro_f1": 0.9515,
+    "macro_f1_ci95": [
+      0.9457,
+      0.9568
+    ],
+    "per_language": {
+      "bn": {
+        "f1": 0.9533,
+        "f1_ci95": [
+          0.9436,
+          0.9627
+        ],
+        "support": 998
+      },
+      "en": {
+        "f1": 0.983,
+        "f1_ci95": [
+          0.9765,
+          0.9887
+        ],
+        "support": 900
+      },
+      "hi": {
+        "f1": 0.9356,
+        "f1_ci95": [
+          0.924,
+          0.9469
+        ],
+        "support": 994
+      },
+      "mr": {
+        "f1": 0.9316,
+        "f1_ci95": [
+          0.9197,
+          0.9429
+        ],
+        "support": 993
+      },
+      "ta": {
+        "f1": 0.9653,
+        "f1_ci95": [
+          0.9565,
+          0.9731
+        ],
+        "support": 993
+      },
+      "te": {
+        "f1": 0.94,
+        "f1_ci95": [
+          0.929,
+          0.9506
+        ],
+        "support": 994
+      }
+    }
+  },
+  "test_metrics_devanagari_hi_mr": {
+    "n": 1987,
+    "accuracy": 0.9602,
+    "macro_f1": 0.9602,
+    "macro_f1_ci95": [
+      0.9517,
+      0.9688
+    ],
+    "per_language": {
+      "hi": {
+        "f1": 0.96,
+        "f1_ci95": [
+          0.9511,
+          0.9687
+        ],
+        "support": 994
+      },
+      "mr": {
+        "f1": 0.9605,
+        "f1_ci95": [
+          0.9519,
+          0.9692
+        ],
+        "support": 993
+      }
+    }
+  },
+  "test_metrics_short_under_4_tokens": {
+    "n": 933,
+    "accuracy": 0.6924,
+    "macro_f1": 0.6632,
+    "macro_f1_ci95": [
+      0.611,
+      0.7057
+    ],
+    "per_language": {
+      "bn": {
+        "f1": 0.6512,
+        "f1_ci95": [
+          0.57,
+          0.7175
+        ],
+        "support": 102
+      },
+      "en": {
+        "f1": 0.5714,
+        "f1_ci95": [
+          0.3157,
+          0.7647
+        ],
+        "support": 8
+      },
+      "hi": {
+        "f1": 0.4837,
+        "f1_ci95": [
+          0.4164,
+          0.5497
+        ],
+        "support": 178
+      },
+      "mr": {
+        "f1": 0.7315,
+        "f1_ci95": [
+          0.6949,
+          0.7675
+        ],
+        "support": 322
+      },
+      "ta": {
+        "f1": 0.7875,
+        "f1_ci95": [
+          0.7345,
+          0.8374
+        ],
+        "support": 142
+      },
+      "te": {
+        "f1": 0.7539,
+        "f1_ci95": [
+          0.7062,
+          0.801
+        ],
+        "support": 181
+      }
+    }
+  },
+  "hi_vs_mr_confusion": {
+    "latin_test": {
+      "hi_as_hi": 908,
+      "hi_as_mr": 37,
+      "mr_as_hi": 18,
+      "mr_as_mr": 919
+    },
+    "devanagari_test": {
+      "hi_as_hi": 948,
+      "hi_as_mr": 46,
+      "mr_as_hi": 33,
+      "mr_as_mr": 960
+    }
+  },
+  "parity_max_abs_diff": 2.384185791015625e-07,
+  "single_sample_cpu_latency_ms": {
+    "p50": 0.862,
+    "p95": 3.7147
+  },
+  "artifact_sizes_bytes": {
+    "lid_model.npz": 952930,
+    "lid_vocab.json": 646272
+  }
+}

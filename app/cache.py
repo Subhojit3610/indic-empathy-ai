@@ -15,12 +15,12 @@ from typing import Any, Literal
 import numpy as np
 from upstash_redis.asyncio import Redis
 
+from app.language.normalize import normalize_for_cache
 from app.logging_utils import log_event
 from app.text_utils import (
     exact_cache_key,
     extract_negation_tokens,
     l2_normalize,
-    normalize_text,
     semantic_bucket_key,
     tokenize_words,
 )
@@ -203,8 +203,9 @@ class SemanticCache:
         """Look up normalized text hash in Redis; fails open on errors/timeouts."""
         if not self.enabled:
             return None
+        canonical_input = normalize_for_cache(text, script=detected_script, lang=detected_language)
         key = exact_cache_key(
-            text, prefix="exact:v2", language=detected_language, script=detected_script
+            canonical_input, prefix="exact:v2", language=detected_language, script=detected_script
         )
         try:
             raw = await self._run(self._redis.get(key))
@@ -251,7 +252,13 @@ class SemanticCache:
                         confidence=float(item["confidence"]),
                         detected_language=str(item.get("detected_language", "")),
                         detected_script=str(item["detected_script"]),
-                        negation_tokens=extract_negation_tokens(query_text),
+                        negation_tokens=extract_negation_tokens(
+                            normalize_for_cache(
+                                query_text,
+                                script=str(item["detected_script"]),
+                                lang=str(item.get("detected_language", "")),
+                            )
+                        ),
                         vec=vec,
                         created_at=float(item.get("created_at", 0.0)),
                     )
@@ -276,8 +283,10 @@ class SemanticCache:
         if not self.enabled:
             return None
 
+        normalized_query = normalize_for_cache(text, script=detected_script, lang=detected_language)
+
         # Skip semantic lookup on short queries (< 4 tokens) to avoid noisy hits
-        if len(tokenize_words(text)) < self._min_semantic_tokens:
+        if len(tokenize_words(normalized_query)) < self._min_semantic_tokens:
             return None
 
         bucket = semantic_bucket_key(detected_language, detected_script)
@@ -294,7 +303,7 @@ class SemanticCache:
         if query_vec.shape[0] != bucket_idx.matrix.shape[1]:
             return None
 
-        query_negs = extract_negation_tokens(text)
+        query_negs = extract_negation_tokens(normalized_query)
         sims = bucket_idx.matrix @ query_vec
         best_idx = -1
         best_sim = -1.0
@@ -338,7 +347,7 @@ class SemanticCache:
         if not self.enabled:
             return False
 
-        normalized_query = normalize_text(text)
+        normalized_query = normalize_for_cache(text, script=detected_script, lang=detected_language)
         now = time.time()
         bucket = semantic_bucket_key(detected_language, detected_script)
         exact_key = exact_cache_key(

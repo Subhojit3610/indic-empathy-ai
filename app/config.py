@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     # Model Artifacts
     model_path: str = "artifacts/sentiment_classifier.onnx"
     model_metadata_path: str = "artifacts/model_metadata.json"
+    lid_model_path: str = "artifacts/lid_model.npz"
+    lid_vocab_path: str = "artifacts/lid_vocab.json"
+    lid_metadata_path: str = "artifacts/lid_metadata.json"
 
     # Timeouts & Observability
     http_timeout_seconds: float = Field(default=20.0, gt=0.5, le=60.0)

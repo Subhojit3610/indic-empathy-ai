@@ -9,10 +9,11 @@ from app.cache import SemanticCache
 from app.classifier import SentimentClassifier
 from app.config import Settings
 from app.embeddings import EmbeddingError, GeminiEmbeddingClient, QuotaExceededError
+from app.language.lid import LanguageDetector, prompt_script_label
 from app.llm import EmpatheticLLM, get_static_fallback_reply
 from app.logging_utils import log_event
 from app.schemas import ChatResponse, LatencyBreakdown, SemanticMatchInfo
-from app.text_utils import detect_language_and_script, normalize_text
+from app.text_utils import normalize_text
 
 logger = logging.getLogger(__name__)
 
@@ -36,25 +37,35 @@ class CompanionPipeline:
         embedder: GeminiEmbeddingClient,
         cache: SemanticCache,
         llm: EmpatheticLLM,
+        language_detector: LanguageDetector | None = None,
     ) -> None:
         self.settings = settings
         self.classifier = classifier
         self.embedder = embedder
         self.cache = cache
         self.llm = llm
+        self.language_detector = language_detector or LanguageDetector(
+            model_path=settings.lid_model_path,
+            vocab_path=settings.lid_vocab_path,
+            metadata_path=settings.lid_metadata_path,
+        )
 
     async def handle(self, text: str) -> ChatResponse:
         total_start = perf_counter()
-        normalized = normalize_text(text)
-        detected_language, detected_script = detect_language_and_script(normalized)
+        user_text = normalize_text(text)
+        lang_res = self.language_detector.detect(user_text)
+        cache_text = lang_res.normalized_text or user_text
+        detected_language = lang_res.language
+        cache_script = lang_res.script
+        detected_script = prompt_script_label(detected_language, cache_script)
         timings = LatencyBreakdown()
 
         # Stage 1: O(1) Exact Cache Lookup
         t0 = perf_counter()
         exact = await self.cache.get_exact(
-            normalized,
+            cache_text,
             detected_language=detected_language,
-            detected_script=detected_script,
+            detected_script=cache_script,
         )
         timings.cache_lookup_ms = _ms_since(t0)
         if exact is not None:
@@ -78,7 +89,7 @@ class CompanionPipeline:
         # Stage 2: Gemini Embedding (768-dim, L2-normalized)
         t0 = perf_counter()
         try:
-            embedding = await self.embedder.embed(normalized)
+            embedding = await self.embedder.embed(user_text)
         except (QuotaExceededError, EmbeddingError) as exc:
             timings.embedding_ms = _ms_since(t0)
             timings.total_ms = _ms_since(total_start)
@@ -116,11 +127,11 @@ class CompanionPipeline:
         # Stage 4: Language/Script-Bucketed Semantic Cache Lookup
         t0 = perf_counter()
         sem_hit = await self.cache.get_semantic(
-            text=normalized,
+            text=cache_text,
             embedding=embedding,
             sentiment=sentiment,
             detected_language=detected_language,
-            detected_script=detected_script,
+            detected_script=cache_script,
         )
         timings.semantic_search_ms = _ms_since(t0)
         if sem_hit is not None:
@@ -149,7 +160,7 @@ class CompanionPipeline:
         # Stage 5: Empathetic Reply Generation (Gemini -> Groq -> Script-Matched Fallback)
         t0 = perf_counter()
         llm_res = await self.llm.generate(
-            user_text=normalized,
+            user_text=user_text,
             sentiment=sentiment,
             confidence=confidence,
             detected_script=detected_script,
@@ -161,13 +172,13 @@ class CompanionPipeline:
         if not llm_res.degraded and self.cache.enabled:
             t0 = perf_counter()
             wrote_cache = await self.cache.set_entry(
-                text=normalized,
+                text=cache_text,
                 embedding=embedding,
                 reply=llm_res.reply,
                 sentiment=sentiment,
                 confidence=confidence,
                 detected_language=detected_language,
-                detected_script=detected_script,
+                detected_script=cache_script,
             )
             timings.cache_write_ms = _ms_since(t0)
 
