@@ -1,17 +1,20 @@
 # Indic Empathy AI
 
-A lightweight, 100% free-tier **Multilingual Indic & Code-Mixed Sentiment Companion** deployed with **ONNX Runtime** CPU inference, **Google `gemini-embedding-001`** (768-dim MRL), hardened **Upstash Redis** exact + semantic caching, and **context-aware script-mirrored empathetic replies**.
+A lightweight, 100% free-tier **Multilingual Indic Language Layer & Code-Mixed Sentiment Companion** deployed under Render's `512 MB` budget with a self-hosted **Indic Script/Language ID** (`app/language/`), self-hosted **AI4Bharat IndicXlit v1.0 (`CTranslate2 int8`) transliteration** (`app/transliteration/`), **ONNX Runtime** CPU sentiment inference, hardened **Upstash Redis** exact + semantic caching, and **context-aware script-mirrored empathetic replies**.
 
 ---
 
 ## Architecture
 
 ```text
+POST /detect          -> Script ID + Char n-gram LID (hi/bn/ta/te/mr/en) + Normalization
+POST /transliterate   -> Bidirectional Roman <-> Native Indic (IndicXlit CTranslate2 int8)
+
 POST /chat or /predict
   │
-  ├─► 1. Normalize (NFKC) + Detect (language, script) + Negation Tokens (Romanized & Native Indic)
+  ├─► 1. Language Layer (Phase 1): Unicode Script ID + Dakshina LID + Variant/NFKC Normalization
   │
-  ├─► 2. Upstash Redis Exact Cache (exact:v2:{lang}:{script}:{sha256}) ──[HIT]──► HTTP 200 (0 embed, 0 LLM)
+  ├─► 2. Upstash Redis Exact Cache (exact:v2:{lang}:{script}:{sha256}) ──[HIT]──► (5) Script Guard
   │
   ├─► 3. Gemini Embedding API (gemini-embedding-001, 768-dim, L2-normalized)
   │        └─[429 / No Key]──► Graceful HTTP 200 Script-Matched Fallback (not cached)
@@ -20,11 +23,16 @@ POST /chat or /predict
   │
   ├─► 5. Hardened Semantic Cache (same (lang, script) bucket, >= 4 tokens, cosine >= 0.92,
   │      same sentiment, matching negation tokens, startup index rebuilt from Redis)
-  │        └─[HIT]──► HTTP 200 (0 LLM calls, matched query + cosine similarity returned)
+  │        └─[HIT]──► (6) Script Guard (0 LLM calls)
   │
   └─► 6. Empathetic Reply LLM (Gemma 4 / Gemini -> Groq Backup -> Tier-3 Static Fallback)
+           ├─► Script-Mismatch Guard (Phase 2): IndicXlit CT2 int8 converts mismatched reply script
            └─► Write Exact + Semantic Cache (skipped when degraded=True)
 ```
+
+- `GET /`: clean, single-screen public companion UI (telemetry-free).
+- `GET /admin`: cookie-authenticated **Model Workbench** (`ADMIN_PASSWORD`) exposing live `/health` RAM, `/detect`, `/transliterate` Playground, and `/chat` stage-by-stage telemetry.
+- `GET /health` & `GET /docs`: dependency/model readiness, Linux `/proc` + cgroup RSS telemetry, and OpenAPI Swagger docs.
 
 ---
 
@@ -35,7 +43,9 @@ Every external dependency works without a credit card or billing account:
 | Component | Service / Model | Free-Tier Allowance |
 | :--- | :--- | :--- |
 | **Embeddings** | Google AI Studio `gemini-embedding-001` (`768`-dim) | 100 RPM / 30K TPM / 1,000 RPD |
-| **Local Classifier** | `LogisticRegression(C=5.0, class_weight="balanced")` exported to ONNX Runtime | Unlimited local CPU (<1 ms) |
+| **Language & Script ID** | Unicode script blocks + NumPy char `1–4`-gram TF-IDF + LR (`lid_model.npz`) | Unlimited local CPU (`p95 3.71 ms`) |
+| **Transliteration** | AI4Bharat `IndicXlit v1.0` converted to `CTranslate2 int8` (zero PyTorch) | Unlimited local CPU (`25.52 MB` total) |
+| **Local Classifier** | `LogisticRegression(C=1.0, class_weight="balanced")` exported to ONNX Runtime | Unlimited local CPU (<1 ms) |
 | **Primary Reply LLM** | Google AI Studio `gemma-4-26b-a4b-it` (fallback: `gemini-3.5-flash-lite`) | 30 RPM / 14.4K RPD |
 | **Optional Backup LLM** | Groq Free Tier (`GROQ_MODEL`, e.g. `openai/gpt-oss-20b`) | 30 RPM / 1,000–14,400 RPD |
 | **Semantic Cache** | Upstash Redis Free Tier (Standard Read-Write REST token) | 250 MB / 500K commands/mo |
@@ -70,6 +80,52 @@ On startup, `SemanticCache.initialize()` verifies `SET`/`GET`/`DELETE` permissio
 | Held-Out Test (20%) | `indic_native: ta` | 22 | 1.0000 `[0.8513, 1.0000]` | 1.0000 `[0.8513, 1.0000]` | 1.0000 `[0.8513, 1.0000]` | 0.0276 `[0.0126, 0.0465]` |
 | Held-Out Test (20%) | `indic_native: te` | 20 | 1.0000 `[0.8389, 1.0000]` | 1.0000 `[0.8389, 1.0000]` | 1.0000 `[0.8389, 1.0000]` | 0.0290 `[0.0148, 0.0484]` |
 | Held-Out Test (20%) | `indic_native: mr` | 21 | 0.9524 `[0.8444, 1.0000]` | 0.9524 `[0.7733, 0.9915]` | 1.0000 `[0.8454, 1.0000]` | 0.0649 `[0.0312, 0.1074]` |
+
+---
+
+## Phase 1 Evaluation Metrics — Script & Language ID (`POST /detect`)
+
+- **Training / Test Data (`39,283` deduplicated rows, zero group leakage across parallel sentences):** `cidcodes/dakshina-romanized-bitext` (`34,783` Romanized `hi/bn/ta/te/mr` + Devanagari `hi/mr`), `ai4bharat/IndicSentiment` (`1,131` `ENGLISH REVIEW`), and `airzipm/sentiment-dataset-en-hi-hinglish-v2` (`3,369` clean ASCII English rows).
+- **Split:** **Train = 31,424** | **Held-Out Test (20%) = 7,859**.
+- **Model & Export (`artifacts/lid_metadata.json`):** `TfidfVectorizer(analyzer="char_wb", ngram_range=(1, 4), max_features=40000, sublinear_tf=True)` + `LogisticRegression(C=2.0, class_weight="balanced")`. Because `skl2onnx` lacks `char_wb` support, float32 weights were exported to `artifacts/lid_model.npz` (`952,930 B`) + `artifacts/lid_vocab.json` (`646,272 B`) and served with pure NumPy (`max_abs_diff = 2.38e-07 < 1e-5` vs. scikit-learn; single-sample CPU latency **`p50 = 0.862 ms`**, **`p95 = 3.715 ms`**).
+
+| Slice / Language | Rows (`n`) | Accuracy | Macro-F1 / Per-Lang F1 (95% CI) |
+| :--- | ---: | :---: | :--- |
+| 5-Fold Grouped CV OOF (`C=2.0`) | 31,424 | 0.9504 | **0.9527** `[0.9503, 0.9550]` |
+| **Held-Out Test (Overall)** | **7,859** | **0.9534** | **0.9560** `[0.9514, 0.9604]` |
+| Held-Out Test (Latin Script) | 5,872 | 0.9511 | **0.9515** `[0.9457, 0.9568]` |
+| Held-Out Test (Devanagari `hi` vs `mr`) | 1,987 | 0.9602 | **0.9602** `[0.9517, 0.9688]` |
+| Held-Out Test (Short `< 4` tokens) | 933 | 0.6924 | **0.6632** `[0.6110, 0.7057]` |
+| Per-Lang Held-Out: `bn` | 998 | — | **0.9533** `[0.9439, 0.9625]` |
+| Per-Lang Held-Out: `en` | 900 | — | **0.9830** `[0.9766, 0.9885]` |
+| Per-Lang Held-Out: `hi` | 1,988 | — | **0.9479** `[0.9405, 0.9547]` |
+| Per-Lang Held-Out: `mr` | 1,986 | — | **0.9461** `[0.9393, 0.9527]` |
+| Per-Lang Held-Out: `ta` | 993 | — | **0.9653** `[0.9566, 0.9730]` |
+| Per-Lang Held-Out: `te` | 994 | — | **0.9400** `[0.9293, 0.9509]` |
+
+- **`hi`-vs-`mr` Confusion (Held-Out Test):** Latin (`hi→hi=908`, `hi→mr=37`, `mr→hi=18`, `mr→mr=919`); Devanagari (`hi→hi=948`, `hi→mr=46`, `mr→hi=33`, `mr→mr=960`).
+
+---
+
+## Phase 2 Evaluation Metrics — Self-Hosted Transliteration (`POST /transliterate`)
+
+- **Model & Zero-PyTorch Runtime (`artifacts/xlit_metadata.json`):** Official AI4Bharat `IndicXlit v1.0` (`en2indic` + `indic2en`) converted directly from Fairseq `.pt` checkpoints into quantized **CTranslate2 `int8`** (`12.86 MB` + `12.66 MB` = **`25.52 MB`** total) using the official `lang_list.txt` ordering (`en` first).
+- **Gold Dataset:** `2,000` unique words per language per direction (`20,000` word evaluations total, `beam_size=4`) from official `ai4bharat/Aksharantar` `*_test.json` splits.
+- **Measured CPU Latency (Uncached, `200` runs each):** `en2indic` single-word **p50 `25.15 ms` / p95 `39.33 ms`**; `indic2en` single-word **p50 `26.74 ms` / p95 `40.96 ms`**; `en2indic` 6-word sentence **p50 `67.75 ms` / p95 `102.47 ms`**.
+- **Measured Local Windows `uvicorn` RSS (`Win32_Process.WorkingSetSize`, 3-process tree):** **`199.53 MB` idle** → **`213.39 MB`** after 20 live `/transliterate` calls across all 5 languages (well under the `512 MB` Render limit).
+
+| Direction | Lang | Words | Top-1 Acc (95% Bootstrap CI) | CER | Vowel/Matra | Schwa/Halant | Nasal/Nukta | Other |
+| :--- | :---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| `en2indic` | `hi` | 2000 | 0.5780 `[0.5570, 0.5995]` | 0.0988 | 325 | 39 | 81 | 399 |
+| `en2indic` | `bn` | 2000 | 0.5575 `[0.5360, 0.5795]` | 0.1126 | 371 | 27 | 7 | 480 |
+| `en2indic` | `ta` | 2000 | 0.6620 `[0.6415, 0.6830]` | 0.0733 | 266 | 3 | 7 | 400 |
+| `en2indic` | `te` | 2000 | 0.7250 `[0.7050, 0.7455]` | 0.0530 | 274 | 13 | 1 | 262 |
+| `en2indic` | `mr` | 2000 | 0.6140 `[0.5935, 0.6355]` | 0.0874 | 303 | 27 | 23 | 419 |
+| `indic2en` | `hi` | 2000 | 0.6250 `[0.6045, 0.6465]` | 0.0820 | 182 | 243 | 6 | 319 |
+| `indic2en` | `bn` | 2000 | 0.5070 `[0.4840, 0.5290]` | 0.1342 | 336 | 174 | 5 | 471 |
+| `indic2en` | `ta` | 2000 | 0.5375 `[0.5160, 0.5600]` | 0.0872 | 106 | 96 | 4 | 719 |
+| `indic2en` | `te` | 2000 | 0.6490 `[0.6280, 0.6695]` | 0.0575 | 169 | 171 | 16 | 346 |
+| `indic2en` | `mr` | 2000 | 0.6255 `[0.6040, 0.6465]` | 0.0860 | 223 | 221 | 10 | 295 |
 
 ---
 
@@ -108,19 +164,19 @@ Open `http://127.0.0.1:8000/` for the demo UI or `http://127.0.0.1:8000/docs` fo
 
 ## Training, Rebuilding Cache, Linting & Tests
 
-`artifacts/sentiment_classifier.onnx` (`8,065 bytes`), `artifacts/model_metadata.json` (`8,269 bytes`), and `data/embeddings_cache.npz` (`6.17 MB`, `< 20 MB`, `2,230` cached vectors) are tracked in Git. To rebuild or expand `data/embeddings_cache.npz` and retrain:
+`artifacts/sentiment_classifier.onnx` (`8,065 B`), `artifacts/lid_model.npz` + `artifacts/lid_vocab.json` (`1.60 MB`), `artifacts/xlit_en2indic_ct2/` + `artifacts/xlit_indic2en_ct2/` (`25.52 MB`), and `data/embeddings_cache.npz` (`6.17 MB`, `< 20 MB`) are tracked in Git. To rebuild, evaluate, lint, or test:
 
 ```powershell
-# Verify clean v1 dataset pool & cache coverage (0 API calls)
+# Phase 0 sentiment pool & classifier
 .venv\Scripts\python.exe scripts/train_classifier.py --profile v1_major --audit-only
-
-# Incrementally embed up to 850 new rows (Hinglish first, then hi/bn/ta/te/mr) & retrain
-.venv\Scripts\python.exe scripts/train_classifier.py --profile v1_major --max-new-embeddings 850
-
-# Retrain locally on cached embeddings only (0 API calls)
 .venv\Scripts\python.exe scripts/train_classifier.py --profile v1_major --cached-only
 
-# Lint, test, and offline benchmark
+# Phase 1 LID training & Phase 2 CTranslate2 IndicXlit conversion + Aksharantar eval
+.venv\Scripts\python.exe scripts/train_lid.py
+.venv\Scripts\python.exe scripts/convert_indicxlit_ct2.py
+.venv\Scripts\python.exe scripts/evaluate_transliteration.py --max-words 2000
+
+# Lint, full 63-test suite, and offline benchmark
 .venv\Scripts\python.exe -m ruff check .
 .venv\Scripts\python.exe -m ruff format --check .
 .venv\Scripts\python.exe -m pytest -v
@@ -142,5 +198,5 @@ docker stats --no-stream indic-empathy-ai
 To deploy on **Render Free**:
 1. Push this repository to GitHub (`main` branch).
 2. In Render Dashboard, click **New → Blueprint** (or **New Web Service → Docker**) and connect this repo (`Free` instance type).
-3. Add your secrets in Render Environment Variables (`GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, Standard Read-Write `UPSTASH_REDIS_REST_TOKEN`, and optional `GROQ_API_KEY`).
+3. Add your secrets in Render Environment Variables (`GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, Standard Read-Write `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, and optional `GROQ_API_KEY`).
 4. Render automatically injects `$PORT` and checks `/health`.
