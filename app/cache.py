@@ -108,6 +108,7 @@ class SemanticCache:
         max_semantic_entries: int = 500,
         min_semantic_tokens: int = 4,
         timeout_seconds: float = 2.5,
+        namespace: str = "",
         redis_client: Any = None,
     ) -> None:
         self._semantic_mode = semantic_mode
@@ -116,6 +117,10 @@ class SemanticCache:
         self._max_entries = max_semantic_entries
         self._min_semantic_tokens = min_semantic_tokens
         self._timeout = timeout_seconds
+        self._namespace = namespace.strip().strip(":")
+        self._buckets_set_key = (
+            f"sem:v2:{self._namespace}:buckets" if self._namespace else _SEMANTIC_BUCKETS_KEY
+        )
 
         if redis_client is not None:
             self._redis = redis_client
@@ -159,12 +164,15 @@ class SemanticCache:
         await self.rebuild_index()
         return True
 
+    def _scoped_bucket(self, bucket: str) -> str:
+        return f"{self._namespace}:{bucket}" if self._namespace else bucket
+
     async def rebuild_index(self) -> int:
         """Rebuild all per-(language, script) in-memory semantic indices from Redis."""
         if not self.enabled:
             return 0
         try:
-            raw_buckets = await self._run(self._redis.smembers(_SEMANTIC_BUCKETS_KEY)) or set()
+            raw_buckets = await self._run(self._redis.smembers(self._buckets_set_key)) or set()
             buckets = sorted(str(b) for b in raw_buckets)
             total_entries = 0
             for bucket in buckets:
@@ -228,14 +236,15 @@ class SemanticCache:
         if not self.enabled:
             return None
 
-        raw_ver = await self._run(self._redis.get(_bucket_version_key(bucket)))
+        raw_ver = await self._run(self._redis.get(_bucket_version_key(self._scoped_bucket(bucket))))
         remote_ver = int(raw_ver) if raw_ver is not None else 0
         cached_bucket = self._buckets.get(bucket)
         if not force and cached_bucket is not None and cached_bucket.version == remote_ver:
             return cached_bucket
 
         raw_entries: dict[str, str] = (
-            await self._run(self._redis.hgetall(_bucket_entries_key(bucket))) or {}
+            await self._run(self._redis.hgetall(_bucket_entries_key(self._scoped_bucket(bucket))))
+            or {}
         )
         parsed: list[_CachedEntry] = []
         for entry_id, payload_str in raw_entries.items():
@@ -387,13 +396,14 @@ class SemanticCache:
             ensure_ascii=False,
         )
 
-        entries_key = _bucket_entries_key(bucket)
-        lru_key = _bucket_lru_key(bucket)
-        ver_key = _bucket_version_key(bucket)
+        scoped_bucket = self._scoped_bucket(bucket)
+        entries_key = _bucket_entries_key(scoped_bucket)
+        lru_key = _bucket_lru_key(scoped_bucket)
+        ver_key = _bucket_version_key(scoped_bucket)
 
         try:
             await self._run(self._redis.set(exact_key, exact_payload, ex=self._ttl_seconds))
-            await self._run(self._redis.sadd(_SEMANTIC_BUCKETS_KEY, bucket))
+            await self._run(self._redis.sadd(self._buckets_set_key, bucket))
             await self._run(self._redis.hset(entries_key, entry_id, sem_payload))
             await self._run(self._redis.zadd(lru_key, {entry_id: now}))
 

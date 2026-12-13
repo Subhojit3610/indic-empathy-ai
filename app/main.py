@@ -30,6 +30,7 @@ from app.config import Settings, get_settings
 from app.embeddings import GeminiEmbeddingClient
 from app.language.lid import LanguageDetector
 from app.llm import EmpatheticLLM
+from app.local_embeddings import LocalOnnxEmbedder
 from app.logging_utils import configure_logging, log_event
 from app.memory import read_memory_stats
 from app.pipeline import CompanionPipeline
@@ -125,11 +126,56 @@ def create_app(
                 language_detector = pipeline.language_detector
                 transliterator = pipeline.transliterator or IndicTransliterator(enabled=False)
                 llm = pipeline.llm
-            else:
-                classifier = SentimentClassifier(
-                    model_path=cfg.model_path,
-                    metadata_path=cfg.model_metadata_path,
+                active_backend = (
+                    "local" if isinstance(pipeline.embedder, LocalOnnxEmbedder) else "gemini"
                 )
+                local_encoder_loaded = isinstance(pipeline.embedder, LocalOnnxEmbedder)
+            else:
+                default_model_path = Settings.model_fields["model_path"].default
+                local_clf_ready = (
+                    Path(cfg.local_model_path).exists()
+                    and Path(cfg.local_model_metadata_path).exists()
+                )
+                should_try_local = cfg.embedding_backend == "local" or (
+                    cfg.embedding_backend == "auto"
+                    and cfg.model_path == default_model_path
+                    and local_clf_ready
+                )
+                local_embedder = (
+                    LocalOnnxEmbedder(
+                        model_path=cfg.local_encoder_model_path,
+                        tokenizer_path=cfg.local_encoder_tokenizer_path,
+                        intra_threads=cfg.local_encoder_intra_threads,
+                    )
+                    if should_try_local
+                    else None
+                )
+                local_encoder_loaded = bool(local_embedder is not None and local_embedder.is_loaded)
+                use_local = local_encoder_loaded and local_clf_ready and should_try_local
+
+                if use_local and local_embedder is not None:
+                    active_backend = "local"
+                    embedder: Any = local_embedder
+                    classifier = SentimentClassifier(
+                        model_path=cfg.local_model_path,
+                        metadata_path=cfg.local_model_metadata_path,
+                    )
+                    cache_namespace = "e5s"
+                else:
+                    active_backend = "gemini"
+                    embedder = GeminiEmbeddingClient(
+                        client=http_client,
+                        api_key=cfg.gemini_api_key,
+                        model=cfg.gemini_embedding_model,
+                        output_dim=cfg.gemini_embedding_dim,
+                        timeout_seconds=cfg.http_timeout_seconds,
+                    )
+                    classifier = SentimentClassifier(
+                        model_path=cfg.model_path,
+                        metadata_path=cfg.model_metadata_path,
+                    )
+                    cache_namespace = ""
+
                 language_detector = LanguageDetector(
                     model_path=cfg.lid_model_path,
                     vocab_path=cfg.lid_vocab_path,
@@ -143,13 +189,6 @@ def create_app(
                     beam_size=cfg.xlit_beam_size,
                     intra_threads=cfg.xlit_intra_threads,
                 )
-                embedder = GeminiEmbeddingClient(
-                    client=http_client,
-                    api_key=cfg.gemini_api_key,
-                    model=cfg.gemini_embedding_model,
-                    output_dim=cfg.gemini_embedding_dim,
-                    timeout_seconds=cfg.http_timeout_seconds,
-                )
                 cache = SemanticCache(
                     redis_url=cfg.upstash_redis_rest_url,
                     redis_token=cfg.upstash_redis_rest_token,
@@ -158,6 +197,7 @@ def create_app(
                     ttl_seconds=cfg.cache_ttl_seconds,
                     max_semantic_entries=cfg.max_semantic_entries,
                     timeout_seconds=cfg.redis_timeout_seconds,
+                    namespace=cache_namespace,
                     redis_client=redis_client,
                 )
                 await cache.initialize()
@@ -183,11 +223,20 @@ def create_app(
             fastapi_app.state.classifier = classifier
             fastapi_app.state.language_detector = language_detector
             fastapi_app.state.transliterator = transliterator
+            fastapi_app.state.embedding_backend = active_backend
+            fastapi_app.state.local_encoder_loaded = local_encoder_loaded
             fastapi_app.state.llm = llm
             fastapi_app.state.cache = cache
             fastapi_app.state.pipeline = pipeline
             mem_stats = read_memory_stats()
-            log_event(logger, logging.INFO, "startup_memory_stats", **mem_stats)
+            log_event(
+                logger,
+                logging.INFO,
+                "startup_memory_stats",
+                embedding_backend=active_backend,
+                local_encoder_loaded=local_encoder_loaded,
+                **mem_stats,
+            )
             yield
         finally:
             await http_client.aclose()
@@ -305,6 +354,8 @@ def create_app(
             lid_version=language_detector.model_version,
             transliterator_loaded=transliterator.is_loaded,
             transliterator_version=transliterator.model_version,
+            embedding_backend=request.app.state.embedding_backend,
+            local_encoder_loaded=request.app.state.local_encoder_loaded,
             redis_configured=cache.enabled,
             redis_reachable=redis_reachable,
             gemini_configured=cfg.gemini_configured,

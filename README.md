@@ -129,6 +129,38 @@ On startup, `SemanticCache.initialize()` verifies `SET`/`GET`/`DELETE` permissio
 
 ---
 
+## Phase 3 Evaluation Metrics — Self-Hosted Encoder Benchmark, RAM Study & Decision
+
+To evaluate eliminating Gemini's `1,000` RPD embedding limit, we benchmarked two open-source local encoders against `gemini-embedding-001` on the exact same `1,526`-row Phase 0 split (`Train = 1,220`, `Held-Out Test = 306`, `LogisticRegression(class_weight="balanced")`), then scaled the best local candidate with SemEval-2020 Hinglish + `IndicXlit` back-transliterated data (`artifacts/encoder_benchmark.json`, `artifacts/local_model_metadata.json`).
+
+### 1. Apples-to-Apples Encoder Comparison (`1,526`-Row Phase 0 Split)
+
+| Encoder | Dim | Overall Test F1 | Hinglish Test F1 | Native Test F1 | Model Size (MB) | Single CPU p95 (ms) |
+| :--- | :---: | :---: | :---: | :---: | ---: | :---: |
+| **`gemini-embedding-001` (API)** | **768** | **0.9183** | **0.8857** | **0.9896** | **0.0** | External API |
+| `intfloat/multilingual-e5-small` (`int8` ONNX) | 384 | 0.7612 | 0.6951 | 0.9060 | 118.05 | 310.07 (`p50 165.13`) |
+| `google/muril-base-cased` (`fp32` CPU) | 768 | 0.6875 | 0.6520 | 0.7625 | 953.50 | 354.00 (`p50 250.19`) |
+
+### 2. Data Scaling & Synthetic Romanized Ablation (`multilingual-e5-small int8`)
+
+- **With synthetic back-transliteration (`16,384` cached rows: `Train = 10,831`, `Test = 5,553`):** Including `2,938` `IndicXlit` back-transliterated (`romanized_indic`) rows raised `hinglish` Test F1 to **`0.7923`** `[0.7734, 0.8105]` (`n=1,964`), but `romanized_indic` itself scored **`0.5572`** `[0.5340, 0.5812]` (`n=1,709`) because E5's subword vocabulary poorly represents word-by-word Romanized Tamil/Telugu/Marathi/Bengali, pulling `indic_native` down to **`0.8484`** `[0.8318, 0.8643]` (`Overall = 0.7426`).
+- **Clean local subset without synthetic `romanized_indic` (`13,446` cached rows: `Train = 10,757`, `Test = 2,689`):** Exporting `artifacts/sentiment_classifier_local.onnx` (`4,225 B`, `C=5.0`, ONNX parity `atol=1e-5`) strictly on real `hinglish` + `indic_native` texts improved every real slice:
+
+| Subset (`13,446`-row `e5-small` Clean Split) | Test Rows | Macro-F1 (95% CI) | Accuracy (95% CI) | ROC-AUC |
+| :--- | ---: | :--- | :--- | :---: |
+| **Held-Out Overall** | **2,689** | **0.8257** `[0.8111, 0.8403]` | **0.8260** `[0.8112, 0.8398]` | 0.8987 |
+| `hinglish` (YouTube + Tweets + SentiMix) | 1,966 | **0.7940** `[0.7767, 0.8133]` | 0.7940 `[0.7756, 0.8113]` | 0.8627 |
+| `indic_native` (`hi, bn, ta, te, mr`) | 723 | **0.9117** `[0.8895, 0.9318]` | 0.9129 `[0.8901, 0.9313]` | 0.9697 |
+| `indic_native` breakdown (`bn / hi / mr / ta / te`) | 119–155 ea. | `0.9343` / `0.9019` / `0.9212` / `0.8887` / `0.9064` | — | 0.9618–0.9753 |
+
+### 3. Memory Profiling & Production Architecture Decision (`EMBEDDING_BACKEND=gemini`)
+
+- **Measured Windows `uvicorn` Process-Tree RSS (`EMBEDDING_BACKEND=local`):** **`554.84 MB`** idle → **`570.83 MB`** after 15 mixed `/health`, `/detect`, `/transliterate`, and `/chat` requests (vs. **`199.53 MB` → `213.39 MB`** in Phase 2 without a local transformer encoder).
+- **Per-component memory breakdown (`WorkingSet64`):** Python runtime `75.10 MB` → loading `Xenova/multilingual-e5-small/tokenizer.json` (`250,002`-vocab XLM-R) alone adds **`+249.96 MB`** (`325.06 MB`) → `model_int8.onnx` adds **`+131.80 MB`** (`456.86 MB`) even with `ORT_ENABLE_BASIC` and prepacking disabled, before accounting for `IndicXlit CT2` + `LID`.
+- **Latency & Render Free Verdict:** On fresh `/chat` turns, end-to-end display speed is governed by the Reply LLM (`gemma-4-26b-a4b-it`), so running a `118 MB` transformer on Render Free's throttled CPU adds `+341 MB` RSS (exceeding the **`512 MB`** container ceiling) without speeding up fresh user replies, while scoring `-9` to `-15` F1 points below `gemini-embedding-001`. Therefore, **production defaults to `EMBEDDING_BACKEND=gemini`** (`~213 MB` RSS, `0.9183` F1), while **`EMBEDDING_BACKEND=local` stays available as an opt-in backend** (isolated under Upstash cache namespace `e5s`) for `>= 1 GB` RAM hosts.
+
+---
+
 ## Cache Latency Benchmark (**offline mock, not real LLM latency**)
 
 > [!NOTE]
@@ -176,7 +208,7 @@ Open `http://127.0.0.1:8000/` for the demo UI or `http://127.0.0.1:8000/docs` fo
 .venv\Scripts\python.exe scripts/convert_indicxlit_ct2.py
 .venv\Scripts\python.exe scripts/evaluate_transliteration.py --max-words 2000
 
-# Lint, full 63-test suite, and offline benchmark
+# Lint, full 67-test suite, and offline benchmark
 .venv\Scripts\python.exe -m ruff check .
 .venv\Scripts\python.exe -m ruff format --check .
 .venv\Scripts\python.exe -m pytest -v
@@ -200,3 +232,22 @@ To deploy on **Render Free**:
 2. In Render Dashboard, click **New → Blueprint** (or **New Web Service → Docker**) and connect this repo (`Free` instance type).
 3. Add your secrets in Render Environment Variables (`GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, Standard Read-Write `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, and optional `GROQ_API_KEY`).
 4. Render automatically injects `$PORT` and checks `/health`.
+
+---
+
+## Dataset & Model Credits / Licenses
+
+All training, benchmark, and evaluation runs used publicly available research datasets and open-weight models. Raw dataset texts are **not redistributed** in this repository—only training/evaluation scripts and compact numerical artifacts (`artifacts/`) are tracked.
+
+| Resource | Authors / Source | License | Role in Project |
+| :--- | :--- | :---: | :--- |
+| [ai4bharat/IndicSentiment](https://huggingface.co/datasets/ai4bharat/IndicSentiment) | AI4Bharat / IndicXTREME (Doddapaneni et al., ACL 2023) | `CC0-1.0` | Native Indic (`hi, bn, ta, te, mr`) sentiment & English LID split |
+| [ai4bharat/Aksharantar](https://huggingface.co/datasets/ai4bharat/Aksharantar) | AI4Bharat (Madhani et al., 2023) | `CC0-1.0` / `CC-BY-4.0` | Offline transliteration gold evaluation (`2,000` words/lang) |
+| [AI4Bharat/IndicXlit v1.0](https://github.com/AI4Bharat/IndicXlit) | AI4Bharat (Madhani et al., 2023) | `MIT` | Bidirectional Roman ↔ Indic transliteration (`CTranslate2 int8`) |
+| [google-research-datasets/dakshina](https://github.com/google-research-datasets/dakshina) ([HF mirror](https://huggingface.co/datasets/cidcodes/dakshina-romanized-bitext)) | Google Research (Roark et al., LREC 2020) | `CC-BY-SA-4.0` | Romanized & Devanagari training data for `artifacts/lid_model.npz` (derived LID weights attributed & shared under `CC-BY-SA-4.0`) |
+| [shae2977/hinglish-youtube-sentiments-dataset](https://huggingface.co/datasets/shae2977/hinglish-youtube-sentiments-dataset) | Hugging Face community release | `CC-BY-4.0` | Hinglish binary sentiment training & held-out evaluation |
+| [Abhishek4896/hindi-english-code-mixed-tweets-sentiment](https://huggingface.co/datasets/Abhishek4896/hindi-english-code-mixed-tweets-sentiment) | Hugging Face community release | `MIT` | Hinglish tweets sentiment training & held-out evaluation |
+| [airzipm/sentiment-dataset-en-hi-hinglish-v2](https://huggingface.co/datasets/airzipm/sentiment-dataset-en-hi-hinglish-v2) | Hugging Face community release | Unspecified card *(research/offline)* | English subset used offline for `en` LID calibration |
+| [RTT1/SentiMix](https://huggingface.co/datasets/RTT1/SentiMix) | SemEval-2020 Task 9 (Patwa et al., SemEval 2020) | `OpenRAIL` | Offline Phase 3 Hinglish scaling benchmark (`8,736` binary tweets) |
+| [intfloat/multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) ([Xenova ONNX](https://huggingface.co/Xenova/multilingual-e5-small)) | Wang et al. / Microsoft (2024) | `MIT` | Self-hosted `384`-d `int8` encoder benchmark & opt-in local backend |
+| [google/muril-base-cased](https://huggingface.co/google/muril-base-cased) | Google Research India (Khanuja et al., 2021) | `Apache-2.0` | Offline Phase 3 Indian-language encoder comparison baseline |
