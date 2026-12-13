@@ -30,6 +30,7 @@ data/indicxlit_raw/
 *.npz
 !data/embeddings_cache.npz
 !artifacts/*.npz
+artifacts/encoder/
 *.parquet
 
 # OS / IDE

@@ -477,6 +477,7 @@
 
       <div class="status-metrics" id="healthBar">
         <span class="stat-pill">Model: <code id="hModel">-</code></span>
+        <span class="stat-pill">Encoder: <code id="hEncoder">-</code></span>
         <span class="stat-pill">LID: <code id="hLid">-</code></span>
         <span class="stat-pill">Xlit: <code id="hXlit">-</code></span>
         <span class="stat-pill">Redis: <code id="hRedis">-</code></span>
@@ -673,6 +674,9 @@
         if (!res.ok) return;
         const h = await res.json();
         document.getElementById("hModel").textContent = h.model_version || "-";
+        document.getElementById("hEncoder").textContent = h.local_encoder_loaded
+          ? `${h.embedding_backend || "local"} (e5-small int8)`
+          : (h.embedding_backend || "gemini");
         document.getElementById("hLid").textContent = h.lid_loaded ? (h.lid_version || "Loaded") : "Heuristic";
         document.getElementById("hXlit").textContent = h.transliterator_loaded ? (h.transliterator_version || "CT2 int8") : "Unloaded";
         document.getElementById("hRedis").textContent = h.redis_reachable ? "Connected" : (h.redis_configured ? "Unreachable" : "Bypassed");

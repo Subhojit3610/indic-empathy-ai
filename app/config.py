@@ -16,11 +16,15 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # Google AI Studio (Free Tier)
+    # Google AI Studio (Free Tier) & Embedding Backend ("gemini" keeps Render Free <512 MB)
+    embedding_backend: Literal["auto", "local", "gemini"] = "gemini"
     gemini_api_key: str = ""
     gemini_embedding_model: str = "gemini-embedding-001"
     gemini_embedding_dim: int = Field(default=768, ge=64, le=3072)
     gemini_chat_model: str = "gemma-4-26b-a4b-it"
+    local_encoder_model_path: str = "artifacts/encoder/model_int8.onnx"
+    local_encoder_tokenizer_path: str = "artifacts/encoder/tokenizer.json"
+    local_encoder_intra_threads: int = Field(default=2, ge=1, le=8)
 
     # Optional Groq Backup LLM (Free Tier)
     groq_api_key: str = ""
@@ -44,6 +48,8 @@ class Settings(BaseSettings):
     # Model Artifacts
     model_path: str = "artifacts/sentiment_classifier.onnx"
     model_metadata_path: str = "artifacts/model_metadata.json"
+    local_model_path: str = "artifacts/sentiment_classifier_local.onnx"
+    local_model_metadata_path: str = "artifacts/local_model_metadata.json"
     lid_model_path: str = "artifacts/lid_model.npz"
     lid_vocab_path: str = "artifacts/lid_vocab.json"
     lid_metadata_path: str = "artifacts/lid_metadata.json"

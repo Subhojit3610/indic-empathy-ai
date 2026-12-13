@@ -147,6 +147,8 @@ class HealthResponse(BaseModel):
     lid_version: str | None = None
     transliterator_loaded: bool = False
     transliterator_version: str | None = None
+    embedding_backend: str = "gemini"
+    local_encoder_loaded: bool = False
     redis_configured: bool
     redis_reachable: bool | None = None
     gemini_configured: bool

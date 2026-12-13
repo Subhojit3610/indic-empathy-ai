@@ -103,11 +103,14 @@ Request flow per `POST /chat` or `POST /predict` (`README.md`, `app/pipeline.py`
 ## 9. Comparison Table Templates (Later Phases)
 
 ### Embeddings: Gemini API vs. Self-Hosted Encoder
-| Encoder | Overall F1 | Hinglish F1 | Native F1 | Render p95 (ms) | Container RAM (MB) |
+*(Phase 0 1,526-row split in `artifacts/encoder_benchmark.json`; live Windows `uvicorn` `WorkingSet64` RSS measured across 15 requests.)*
+
+| Encoder | Overall F1 | Hinglish F1 | Native F1 | CPU Single p95 (ms) | Windows `uvicorn` RSS (MB) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `gemini-embedding-001` (Phase 0 baseline, `README.md`) | 0.9183 | 0.8857 | 0.9896 | not measured | not measured |
-| `intfloat/multilingual-e5-small` (int8 ONNX) | pending | pending | pending | pending | pending |
-| `google/muril-base-cased` (int8 ONNX) | pending | pending | pending | pending | pending |
+| `gemini-embedding-001` (Phase 0 baseline, `README.md`) | **0.9183** | **0.8857** | **0.9896** | External API | `199.53` idle → `213.39` active |
+| `intfloat/multilingual-e5-small` (`int8` ONNX, `1,526` split) | 0.7612 | 0.6951 | 0.9060 | 310.07 | `554.84` idle → `570.83` active |
+| `intfloat/multilingual-e5-small` (`13,446` real-text split) | 0.8257 | 0.7940 | 0.9117 | 310.07 | `554.84` idle → `570.83` active |
+| `google/muril-base-cased` (`fp32` CPU, `1,526` split) | 0.6875 | 0.6520 | 0.7625 | 354.00 | not deployed (`953.5 MB` weights) |
 
 ### Classifier Candidates (Full Dataset Benchmark)
 | Classifier | Overall Macro-F1 | Hinglish F1 | Native F1 | ONNX Size (KB) | CPU p95 (ms) |
@@ -139,7 +142,6 @@ Request flow per `POST /chat` or `POST /predict` (`README.md`, `app/pipeline.py`
 
 ## 10. Known Issues and Next Steps
 
-- **Completed Phases (`0–2`):** Phase 0 (`61e7ac9`), Phase 1 Language/Script ID + Normalization (`c6c85fc`), and Phase 2 Self-Hosted IndicXlit `CTranslate2 int8` (`ead6e4c`) are complete (`63` tests passing; `213.39 MB` Windows `uvicorn` RSS). Phase 1 `uvicorn` RSS was `165.27 MB` idle → `165.71 MB` after 10 `/detect` calls.
-- **Remaining Known Issues:** Sentiment embeddings still depend on Gemini's `1,000` RPD cap; classifier lacks a Neutral abstain class and conversational evaluation set; live Linux Render container RAM and load p50/p95 latencies are not yet measured.
-- **Phase 3 (Local Encoder & Data Augmentation):** Benchmark `multilingual-e5-small` vs. `muril-base-cased` (int8 ONNX) against Gemini across all `8,194` rows, and augment with back-transliterated Romanized Indic + SemEval-2020 SentiMix Hinglish.
-- **Phase 4 (Evaluation & Load Evidence):** Add a 200–300 sentence 3-class conversational test set with abstain band for Neutral, per-IP rate limiting, `/metrics`, Locust load-test p50/p95 on Render, and complete documentation.
+- **Completed Phases (`0–3`):** Phase 0 (`61e7ac9`), Phase 1 Language/Script ID + Normalization (`c6c85fc`), Phase 2 Self-Hosted IndicXlit `CTranslate2 int8` (`ead6e4c`), and Phase 3 Local Encoder Benchmark & Memory Study (`artifacts/encoder_benchmark.json`, `artifacts/local_model_metadata.json`, `67` tests passing) are complete.
+- **Phase 3 Conclusion:** `gemini-embedding-001` (`0.9183` F1, `~213 MB` RSS) remains the default backend on `512 MB` Render Free because `multilingual-e5-small` (`250k`-vocab XLM-R tokenizer `+249.96 MB`) pushed Windows `uvicorn` RSS to `554.84–570.83 MB` and scored lower on Hinglish even after SentiMix scaling (`0.7940` vs `0.8857`); `EMBEDDING_BACKEND=local` remains opt-in for `>= 1 GB` RAM hosts.
+- **Remaining Known Issues & Next Step (Optional Phase 4):** Classifier still lacks a 3-class Neutral/abstain band and dedicated conversational evaluation set; live Linux Render container RAM and Locust load p50/p95 can be captured whenever deployed.

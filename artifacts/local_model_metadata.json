@@ -1,0 +1,342 @@
+{
+  "model_version": "2.0.0-e5small-augmented-lr",
+  "is_smoke_artifact": false,
+  "architecture": "LogisticRegression(C=5.0, class_weight='balanced')",
+  "best_c": 5.0,
+  "class_weight": "balanced",
+  "ci_method": "bootstrap_2000_with_wilson_95_at_boundary",
+  "embedding_model": "intfloat/multilingual-e5-small (int8 ONNX)",
+  "embedding_dim": 384,
+  "positive_threshold": 0.5,
+  "classes": [
+    "Negative",
+    "Positive"
+  ],
+  "trained_at_utc": "2026-12-13T14:42:47.574224+00:00",
+  "elapsed_seconds": 46.08,
+  "dataset_summary": {
+    "hinglish": 9827,
+    "indic_native": 3619
+  },
+  "near_dup_pairs_merged": 1186,
+  "split_sizes": {
+    "total": 13446,
+    "train": 10757,
+    "test": 2689
+  },
+  "cv_5fold_oof_metrics": {
+    "count": 10757,
+    "macro_f1": 0.8176,
+    "macro_f1_ci95": [
+      0.8101,
+      0.8246
+    ],
+    "accuracy": 0.8178,
+    "accuracy_ci95": [
+      0.8104,
+      0.825
+    ],
+    "roc_auc": 0.89,
+    "brier_score": 0.1316,
+    "brier_score_ci95": [
+      0.1279,
+      0.1353
+    ],
+    "per_source": {
+      "hinglish": {
+        "count": 7861,
+        "macro_f1": 0.7982,
+        "macro_f1_ci95": [
+          0.7889,
+          0.8071
+        ],
+        "accuracy": 0.7982,
+        "accuracy_ci95": [
+          0.7892,
+          0.807
+        ],
+        "roc_auc": 0.8685,
+        "brier_score": 0.1441,
+        "brier_score_ci95": [
+          0.1397,
+          0.1487
+        ]
+      },
+      "indic_native": {
+        "count": 2896,
+        "macro_f1": 0.8696,
+        "macro_f1_ci95": [
+          0.857,
+          0.8818
+        ],
+        "accuracy": 0.8709,
+        "accuracy_ci95": [
+          0.8581,
+          0.8826
+        ],
+        "roc_auc": 0.9372,
+        "brier_score": 0.0974,
+        "brier_score_ci95": [
+          0.091,
+          0.1043
+        ]
+      }
+    },
+    "per_language": {
+      "bn": {
+        "count": 638,
+        "macro_f1": 0.8734,
+        "macro_f1_ci95": [
+          0.8454,
+          0.8987
+        ],
+        "accuracy": 0.8746,
+        "accuracy_ci95": [
+          0.8466,
+          0.8981
+        ],
+        "roc_auc": 0.933,
+        "brier_score": 0.0984,
+        "brier_score_ci95": [
+          0.085,
+          0.1135
+        ]
+      },
+      "hi": {
+        "count": 610,
+        "macro_f1": 0.8848,
+        "macro_f1_ci95": [
+          0.8571,
+          0.9082
+        ],
+        "accuracy": 0.8852,
+        "accuracy_ci95": [
+          0.8575,
+          0.9082
+        ],
+        "roc_auc": 0.9507,
+        "brier_score": 0.0878,
+        "brier_score_ci95": [
+          0.0755,
+          0.102
+        ]
+      },
+      "mr": {
+        "count": 613,
+        "macro_f1": 0.8524,
+        "macro_f1_ci95": [
+          0.8233,
+          0.8799
+        ],
+        "accuracy": 0.8532,
+        "accuracy_ci95": [
+          0.823,
+          0.879
+        ],
+        "roc_auc": 0.9376,
+        "brier_score": 0.1002,
+        "brier_score_ci95": [
+          0.0867,
+          0.1145
+        ]
+      },
+      "ta": {
+        "count": 480,
+        "macro_f1": 0.8724,
+        "macro_f1_ci95": [
+          0.8401,
+          0.9014
+        ],
+        "accuracy": 0.875,
+        "accuracy_ci95": [
+          0.8424,
+          0.9016
+        ],
+        "roc_auc": 0.937,
+        "brier_score": 0.0978,
+        "brier_score_ci95": [
+          0.0819,
+          0.1147
+        ]
+      },
+      "te": {
+        "count": 555,
+        "macro_f1": 0.8644,
+        "macro_f1_ci95": [
+          0.8359,
+          0.8922
+        ],
+        "accuracy": 0.8667,
+        "accuracy_ci95": [
+          0.8358,
+          0.8924
+        ],
+        "roc_auc": 0.9284,
+        "brier_score": 0.1033,
+        "brier_score_ci95": [
+          0.088,
+          0.1192
+        ]
+      }
+    },
+    "per_language_romanized": {}
+  },
+  "test_metrics": {
+    "count": 2689,
+    "macro_f1": 0.8257,
+    "macro_f1_ci95": [
+      0.8111,
+      0.8403
+    ],
+    "accuracy": 0.826,
+    "accuracy_ci95": [
+      0.8112,
+      0.8398
+    ],
+    "roc_auc": 0.8987,
+    "brier_score": 0.1271,
+    "brier_score_ci95": [
+      0.1199,
+      0.1344
+    ],
+    "per_source": {
+      "hinglish": {
+        "count": 1966,
+        "macro_f1": 0.794,
+        "macro_f1_ci95": [
+          0.7767,
+          0.8133
+        ],
+        "accuracy": 0.794,
+        "accuracy_ci95": [
+          0.7756,
+          0.8113
+        ],
+        "roc_auc": 0.8627,
+        "brier_score": 0.1483,
+        "brier_score_ci95": [
+          0.1393,
+          0.157
+        ]
+      },
+      "indic_native": {
+        "count": 723,
+        "macro_f1": 0.9117,
+        "macro_f1_ci95": [
+          0.8895,
+          0.9318
+        ],
+        "accuracy": 0.9129,
+        "accuracy_ci95": [
+          0.8901,
+          0.9313
+        ],
+        "roc_auc": 0.9697,
+        "brier_score": 0.0695,
+        "brier_score_ci95": [
+          0.0594,
+          0.0797
+        ]
+      }
+    },
+    "per_language": {
+      "bn": {
+        "count": 155,
+        "macro_f1": 0.9343,
+        "macro_f1_ci95": [
+          0.8902,
+          0.9677
+        ],
+        "accuracy": 0.9355,
+        "accuracy_ci95": [
+          0.8853,
+          0.9646
+        ],
+        "roc_auc": 0.9729,
+        "brier_score": 0.0621,
+        "brier_score_ci95": [
+          0.0434,
+          0.0848
+        ]
+      },
+      "hi": {
+        "count": 154,
+        "macro_f1": 0.9019,
+        "macro_f1_ci95": [
+          0.8506,
+          0.9475
+        ],
+        "accuracy": 0.9026,
+        "accuracy_ci95": [
+          0.8455,
+          0.9401
+        ],
+        "roc_auc": 0.9753,
+        "brier_score": 0.067,
+        "brier_score_ci95": [
+          0.046,
+          0.0896
+        ]
+      },
+      "mr": {
+        "count": 153,
+        "macro_f1": 0.9212,
+        "macro_f1_ci95": [
+          0.8755,
+          0.9605
+        ],
+        "accuracy": 0.9216,
+        "accuracy_ci95": [
+          0.8679,
+          0.9546
+        ],
+        "roc_auc": 0.9738,
+        "brier_score": 0.065,
+        "brier_score_ci95": [
+          0.0453,
+          0.0891
+        ]
+      },
+      "ta": {
+        "count": 119,
+        "macro_f1": 0.8887,
+        "macro_f1_ci95": [
+          0.8292,
+          0.9411
+        ],
+        "accuracy": 0.8908,
+        "accuracy_ci95": [
+          0.822,
+          0.935
+        ],
+        "roc_auc": 0.9631,
+        "brier_score": 0.076,
+        "brier_score_ci95": [
+          0.0512,
+          0.1048
+        ]
+      },
+      "te": {
+        "count": 142,
+        "macro_f1": 0.9064,
+        "macro_f1_ci95": [
+          0.855,
+          0.9505
+        ],
+        "accuracy": 0.9085,
+        "accuracy_ci95": [
+          0.8497,
+          0.9457
+        ],
+        "roc_auc": 0.9618,
+        "brier_score": 0.0795,
+        "brier_score_ci95": [
+          0.0572,
+          0.1044
+        ]
+      }
+    },
+    "per_language_romanized": {}
+  },
+  "onnx_size_bytes": 4225
+}
