@@ -11,7 +11,7 @@
 ![CTranslate2](https://img.shields.io/badge/CTranslate2-int8-orange)
 ![Redis](https://img.shields.io/badge/Upstash_Redis-cache-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Render_Free-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-67_passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-70_passing-brightgreen)
 
 > The free Render instance sleeps when idle. The first request can take about a minute to wake it up.
 
@@ -47,11 +47,25 @@ All numbers are on held-out test sets. Details and confidence intervals are in [
 | :--- | :--- | :--- |
 | **Language ID** (`/detect`) | Macro-F1, 6 languages, n = 7,859 | **0.956** (95% CI 0.951–0.960) |
 | | CPU latency per request | p50 0.86 ms · p95 3.7 ms |
-| **Transliteration** (`/transliterate`) | Top-1 word accuracy, Roman → Indic, Aksharantar, 2,000 words per language | **0.56–0.73** (character error rate 0.05–0.11) |
-| | Model size / latency per word | 25.5 MB `int8` · p95 ≈ 40 ms |
+| **Transliteration** (`/transliterate`) | Top-1 word accuracy, Roman → Indic, Aksharantar, 2,000 words per language | **0.67–0.82** (character error rate 0.04–0.08) |
+| | Model size / latency per word | 25.5 MB `int8` + 7.3 MB lexicons · p95 ≈ 65 ms |
 | **Sentiment** (`/chat`) | Macro-F1, n = 306 | **0.918** overall · 0.886 Hinglish · 0.990 native script |
 | **Memory** | Live on Render (`/health`, Gemini backend) | **147.9 MB RSS** · 160.8 MB container (limit 512 MB) |
 | **Cache** | Response time, offline mock | Exact hit ≈ 2 ms · semantic hit ≈ 61 ms · cold ≈ 388 ms |
+
+### Transliteration: lexicon rescoring (Phase 4)
+
+N-best CT2 beam candidates (`beam=8`) are re-ranked via normalized model log-probability and pruned AI4Bharat unigram frequency lexicons (`alpha=0.95`, `top_k=200k` per language), loaded lazily per language on first use; curated Hinglish chat overrides (`artifacts/xlit_overrides/hi.json`) are **excluded** from all Aksharantar benchmarks below.
+
+| Language | Baseline (`beam=4`, no rescore) | Final (`beam=8` + rescore, 95% CI) | Baseline CER | Final CER |
+| :---: | :---: | :--- | ---: | ---: |
+| `hi` | 0.5775 | **0.6695** `[0.6500, 0.6905]` | 0.0990 | **0.0793** |
+| `bn` | 0.5575 | **0.6910** `[0.6710, 0.7120]` | 0.1126 | **0.0825** |
+| `ta` | 0.6620 | **0.7380** `[0.7185, 0.7575]` | 0.0733 | **0.0641** |
+| `te` | 0.7250 | **0.8205** `[0.8035, 0.8375]` | 0.0530 | **0.0361** |
+| `mr` | 0.6140 | **0.7135** `[0.6940, 0.7335]` | 0.0874 | **0.0696** |
+
+- **Cost:** Uncached `en2indic` CPU latency shifted from `p50 25.15 / p95 39.33 ms` to `p50 37.72 / p95 64.72 ms` per word (`p95 175.49 ms` per 6-word sentence); local Windows `uvicorn` RSS moved from `183.48 → 195.30 MB` to `184.10 MB` idle / `343.88 MB` after lazily loading all five 200k lexicons (`~30 MB` per language).
 
 ---
 
@@ -209,7 +223,7 @@ app/
   static/              UI and admin workbench
 artifacts/             trained models and evaluation metadata (JSON)
 scripts/               training, conversion, evaluation, benchmarks
-tests/                 67 pytest tests
+tests/                 70 pytest tests
 docs/FINAL_REPORT.md   full engineering and evaluation report
 ```
 
@@ -221,7 +235,7 @@ docs/FINAL_REPORT.md   full engineering and evaluation report
 - **Small sentiment test set.** 306 held-out rows overall, and only 14–22 per native language, so per-language scores have wide confidence intervals.
 - **Domain.** Trained on product reviews and social media text, not on real support or therapy conversations. This is a demo, not a mental-health tool.
 - **Short inputs.** Language ID drops to 0.66 F1 on inputs under 4 words.
-- **Transliteration accuracy** is that of the pretrained IndicXlit model (top-1 0.51–0.73 by language and direction). This project contributes the conversion, serving, and evaluation, not a new model.
+- **Transliteration accuracy** is that of the pretrained IndicXlit model with pruned frequency rescoring (**top-1 0.67–0.82** Roman → Indic after Phase 4; `indic2en` is unchanged at **0.51–0.65**). This project contributes the conversion, lexicon rescoring, serving, and evaluation, not a new neural model.
 - **Memory under load.** Idle RSS on Render is measured (147.9 MB), but live load tests and p50/p95 latency on the Render container have not been run yet. The encoder comparison memory numbers were measured locally on Windows.
 - Depends on free-tier API quotas (Gemini, Groq). When they are exhausted, the service returns a static reply in the user's script instead of failing.
 
@@ -236,6 +250,7 @@ Built on public research datasets and open models. No raw dataset text is redist
 | [IndicSentiment](https://huggingface.co/datasets/ai4bharat/IndicSentiment) | AI4Bharat (Doddapaneni et al., ACL 2023) | CC0-1.0 | Native-script sentiment, English LID data |
 | [Aksharantar](https://huggingface.co/datasets/ai4bharat/Aksharantar) | AI4Bharat (Madhani et al., 2023) | CC0-1.0 / CC-BY-4.0 | Transliteration evaluation |
 | [IndicXlit v1.0](https://github.com/AI4Bharat/IndicXlit) | AI4Bharat (Madhani et al., 2023) | MIT | Transliteration model |
+| [IndicXlit `word_prob_dicts`](https://github.com/AI4Bharat/IndicXlit/releases/tag/v1.0) | AI4Bharat (Madhani et al., 2023) | MIT | Pruned frequency lexicons (`artifacts/xlit_lexicon/`) |
 | [Dakshina](https://github.com/google-research-datasets/dakshina) ([HF mirror](https://huggingface.co/datasets/cidcodes/dakshina-romanized-bitext)) | Google Research (Roark et al., LREC 2020) | CC-BY-SA-4.0 | Language ID training (derived `lid_model.npz` shared under CC-BY-SA-4.0) |
 | [hinglish-youtube-sentiments](https://huggingface.co/datasets/shae2977/hinglish-youtube-sentiments-dataset) | Hugging Face community | CC-BY-4.0 | Hinglish sentiment |
 | [hindi-english-code-mixed-tweets](https://huggingface.co/datasets/Abhishek4896/hindi-english-code-mixed-tweets-sentiment) | Hugging Face community | MIT | Hinglish sentiment |

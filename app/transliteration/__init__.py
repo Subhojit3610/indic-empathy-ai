@@ -7,6 +7,8 @@ from app.transliteration.engine import (
     SUPPORTED_XLIT_SCRIPTS,
     IndicTransliterator,
     TransliterationResult,
+    normalize_roman_word,
+    rescore_candidates,
     resolve_language_for_pair,
 )
 
@@ -17,5 +19,7 @@ __all__ = [
     "SUPPORTED_XLIT_LANGUAGES",
     "SUPPORTED_XLIT_SCRIPTS",
     "TransliterationResult",
+    "normalize_roman_word",
+    "rescore_candidates",
     "resolve_language_for_pair",
 ]

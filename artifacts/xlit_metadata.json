@@ -299,5 +299,812 @@
         "p95": 102.469
       }
     }
+  },
+  "phase4_rescoring": {
+    "validation_tuning": {
+      "n_words_per_lang": 1000,
+      "best_overall": {
+        "beam": 8,
+        "top_k": 200000,
+        "alpha": 0.95,
+        "mean_valid_acc": 0.7666,
+        "per_lang_valid_acc": {
+          "hi": 0.667,
+          "bn": 0.719,
+          "ta": 0.822,
+          "te": 0.84,
+          "mr": 0.785
+        }
+      },
+      "beam4_best": {
+        "beam": 4,
+        "top_k": 200000,
+        "alpha": 0.9,
+        "mean_valid_acc": 0.7564,
+        "per_lang_valid_acc": {
+          "hi": 0.669,
+          "bn": 0.69,
+          "ta": 0.811,
+          "te": 0.842,
+          "mr": 0.77
+        }
+      },
+      "beam8_best": {
+        "beam": 8,
+        "top_k": 200000,
+        "alpha": 0.95,
+        "mean_valid_acc": 0.7666,
+        "per_lang_valid_acc": {
+          "hi": 0.667,
+          "bn": 0.719,
+          "ta": 0.822,
+          "te": 0.84,
+          "mr": 0.785
+        }
+      },
+      "valid_no_rescore": {
+        "beam_4": {
+          "hi": 0.61,
+          "bn": 0.597,
+          "ta": 0.745,
+          "te": 0.759,
+          "mr": 0.675
+        },
+        "beam_8": {
+          "hi": 0.606,
+          "bn": 0.591,
+          "ta": 0.747,
+          "te": 0.761,
+          "mr": 0.676
+        }
+      },
+      "chosen_config": {
+        "beam_size": 8,
+        "alpha": 0.95,
+        "top_k": 200000,
+        "rescore_enabled_languages": [
+          "hi",
+          "bn",
+          "ta",
+          "te",
+          "mr"
+        ],
+        "rescore_disabled_languages": []
+      },
+      "grid": [
+        {
+          "beam": 4,
+          "top_k": 50000,
+          "alpha": 0.5,
+          "mean_valid_acc": 0.7114,
+          "per_lang_valid_acc": {
+            "hi": 0.628,
+            "bn": 0.646,
+            "ta": 0.76,
+            "te": 0.801,
+            "mr": 0.722
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 50000,
+          "alpha": 0.7,
+          "mean_valid_acc": 0.7166,
+          "per_lang_valid_acc": {
+            "hi": 0.634,
+            "bn": 0.647,
+            "ta": 0.767,
+            "te": 0.808,
+            "mr": 0.727
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 50000,
+          "alpha": 0.8,
+          "mean_valid_acc": 0.7218,
+          "per_lang_valid_acc": {
+            "hi": 0.643,
+            "bn": 0.651,
+            "ta": 0.772,
+            "te": 0.816,
+            "mr": 0.727
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 50000,
+          "alpha": 0.9,
+          "mean_valid_acc": 0.7246,
+          "per_lang_valid_acc": {
+            "hi": 0.648,
+            "bn": 0.655,
+            "ta": 0.772,
+            "te": 0.819,
+            "mr": 0.729
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 50000,
+          "alpha": 0.95,
+          "mean_valid_acc": 0.726,
+          "per_lang_valid_acc": {
+            "hi": 0.653,
+            "bn": 0.658,
+            "ta": 0.775,
+            "te": 0.815,
+            "mr": 0.729
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 100000,
+          "alpha": 0.5,
+          "mean_valid_acc": 0.7302,
+          "per_lang_valid_acc": {
+            "hi": 0.646,
+            "bn": 0.667,
+            "ta": 0.788,
+            "te": 0.809,
+            "mr": 0.741
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 100000,
+          "alpha": 0.7,
+          "mean_valid_acc": 0.7368,
+          "per_lang_valid_acc": {
+            "hi": 0.654,
+            "bn": 0.666,
+            "ta": 0.799,
+            "te": 0.817,
+            "mr": 0.748
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 100000,
+          "alpha": 0.8,
+          "mean_valid_acc": 0.743,
+          "per_lang_valid_acc": {
+            "hi": 0.664,
+            "bn": 0.669,
+            "ta": 0.806,
+            "te": 0.828,
+            "mr": 0.748
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 100000,
+          "alpha": 0.9,
+          "mean_valid_acc": 0.7474,
+          "per_lang_valid_acc": {
+            "hi": 0.673,
+            "bn": 0.676,
+            "ta": 0.804,
+            "te": 0.832,
+            "mr": 0.752
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 100000,
+          "alpha": 0.95,
+          "mean_valid_acc": 0.7492,
+          "per_lang_valid_acc": {
+            "hi": 0.679,
+            "bn": 0.679,
+            "ta": 0.808,
+            "te": 0.826,
+            "mr": 0.754
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 200000,
+          "alpha": 0.5,
+          "mean_valid_acc": 0.74,
+          "per_lang_valid_acc": {
+            "hi": 0.65,
+            "bn": 0.68,
+            "ta": 0.797,
+            "te": 0.819,
+            "mr": 0.754
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 200000,
+          "alpha": 0.7,
+          "mean_valid_acc": 0.7468,
+          "per_lang_valid_acc": {
+            "hi": 0.658,
+            "bn": 0.679,
+            "ta": 0.807,
+            "te": 0.829,
+            "mr": 0.761
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 200000,
+          "alpha": 0.8,
+          "mean_valid_acc": 0.7544,
+          "per_lang_valid_acc": {
+            "hi": 0.668,
+            "bn": 0.685,
+            "ta": 0.815,
+            "te": 0.839,
+            "mr": 0.765
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 200000,
+          "alpha": 0.9,
+          "mean_valid_acc": 0.7564,
+          "per_lang_valid_acc": {
+            "hi": 0.669,
+            "bn": 0.69,
+            "ta": 0.811,
+            "te": 0.842,
+            "mr": 0.77
+          }
+        },
+        {
+          "beam": 4,
+          "top_k": 200000,
+          "alpha": 0.95,
+          "mean_valid_acc": 0.7554,
+          "per_lang_valid_acc": {
+            "hi": 0.668,
+            "bn": 0.689,
+            "ta": 0.816,
+            "te": 0.834,
+            "mr": 0.77
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 50000,
+          "alpha": 0.5,
+          "mean_valid_acc": 0.6866,
+          "per_lang_valid_acc": {
+            "hi": 0.594,
+            "bn": 0.634,
+            "ta": 0.734,
+            "te": 0.764,
+            "mr": 0.707
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 50000,
+          "alpha": 0.7,
+          "mean_valid_acc": 0.6944,
+          "per_lang_valid_acc": {
+            "hi": 0.603,
+            "bn": 0.641,
+            "ta": 0.742,
+            "te": 0.773,
+            "mr": 0.713
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 50000,
+          "alpha": 0.8,
+          "mean_valid_acc": 0.706,
+          "per_lang_valid_acc": {
+            "hi": 0.616,
+            "bn": 0.646,
+            "ta": 0.754,
+            "te": 0.791,
+            "mr": 0.723
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 50000,
+          "alpha": 0.9,
+          "mean_valid_acc": 0.717,
+          "per_lang_valid_acc": {
+            "hi": 0.63,
+            "bn": 0.661,
+            "ta": 0.763,
+            "te": 0.801,
+            "mr": 0.73
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 50000,
+          "alpha": 0.95,
+          "mean_valid_acc": 0.722,
+          "per_lang_valid_acc": {
+            "hi": 0.641,
+            "bn": 0.667,
+            "ta": 0.767,
+            "te": 0.803,
+            "mr": 0.732
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 100000,
+          "alpha": 0.5,
+          "mean_valid_acc": 0.7038,
+          "per_lang_valid_acc": {
+            "hi": 0.607,
+            "bn": 0.658,
+            "ta": 0.761,
+            "te": 0.772,
+            "mr": 0.721
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 100000,
+          "alpha": 0.7,
+          "mean_valid_acc": 0.7154,
+          "per_lang_valid_acc": {
+            "hi": 0.617,
+            "bn": 0.666,
+            "ta": 0.776,
+            "te": 0.783,
+            "mr": 0.735
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 100000,
+          "alpha": 0.8,
+          "mean_valid_acc": 0.7316,
+          "per_lang_valid_acc": {
+            "hi": 0.634,
+            "bn": 0.67,
+            "ta": 0.796,
+            "te": 0.81,
+            "mr": 0.748
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 100000,
+          "alpha": 0.9,
+          "mean_valid_acc": 0.7486,
+          "per_lang_valid_acc": {
+            "hi": 0.656,
+            "bn": 0.696,
+            "ta": 0.807,
+            "te": 0.825,
+            "mr": 0.759
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 100000,
+          "alpha": 0.95,
+          "mean_valid_acc": 0.7526,
+          "per_lang_valid_acc": {
+            "hi": 0.665,
+            "bn": 0.702,
+            "ta": 0.81,
+            "te": 0.825,
+            "mr": 0.761
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 200000,
+          "alpha": 0.5,
+          "mean_valid_acc": 0.7152,
+          "per_lang_valid_acc": {
+            "hi": 0.616,
+            "bn": 0.678,
+            "ta": 0.769,
+            "te": 0.78,
+            "mr": 0.733
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 200000,
+          "alpha": 0.7,
+          "mean_valid_acc": 0.7272,
+          "per_lang_valid_acc": {
+            "hi": 0.625,
+            "bn": 0.687,
+            "ta": 0.787,
+            "te": 0.79,
+            "mr": 0.747
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 200000,
+          "alpha": 0.8,
+          "mean_valid_acc": 0.7458,
+          "per_lang_valid_acc": {
+            "hi": 0.642,
+            "bn": 0.69,
+            "ta": 0.812,
+            "te": 0.82,
+            "mr": 0.765
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 200000,
+          "alpha": 0.9,
+          "mean_valid_acc": 0.7654,
+          "per_lang_valid_acc": {
+            "hi": 0.664,
+            "bn": 0.719,
+            "ta": 0.82,
+            "te": 0.839,
+            "mr": 0.785
+          }
+        },
+        {
+          "beam": 8,
+          "top_k": 200000,
+          "alpha": 0.95,
+          "mean_valid_acc": 0.7666,
+          "per_lang_valid_acc": {
+            "hi": 0.667,
+            "bn": 0.719,
+            "ta": 0.822,
+            "te": 0.84,
+            "mr": 0.785
+          }
+        }
+      ]
+    },
+    "test_en2indic_baseline_beam4_no_rescore": {
+      "hi": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.5775,
+        "top1_ci95": [
+          0.557,
+          0.5995
+        ],
+        "cer": 0.099,
+        "misses": 845,
+        "error_breakdown": {
+          "vowel_length_or_matra": 326,
+          "schwa_or_halant": 38,
+          "nasal_or_nukta": 81,
+          "consonant_or_other": 400
+        }
+      },
+      "bn": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.5575,
+        "top1_ci95": [
+          0.536,
+          0.5795
+        ],
+        "cer": 0.1126,
+        "misses": 885,
+        "error_breakdown": {
+          "vowel_length_or_matra": 371,
+          "schwa_or_halant": 27,
+          "nasal_or_nukta": 7,
+          "consonant_or_other": 480
+        }
+      },
+      "ta": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.662,
+        "top1_ci95": [
+          0.6415,
+          0.683
+        ],
+        "cer": 0.0733,
+        "misses": 676,
+        "error_breakdown": {
+          "vowel_length_or_matra": 266,
+          "schwa_or_halant": 3,
+          "nasal_or_nukta": 7,
+          "consonant_or_other": 400
+        }
+      },
+      "te": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.725,
+        "top1_ci95": [
+          0.705,
+          0.7455
+        ],
+        "cer": 0.053,
+        "misses": 550,
+        "error_breakdown": {
+          "vowel_length_or_matra": 274,
+          "schwa_or_halant": 13,
+          "nasal_or_nukta": 1,
+          "consonant_or_other": 262
+        }
+      },
+      "mr": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.614,
+        "top1_ci95": [
+          0.5935,
+          0.6355
+        ],
+        "cer": 0.0874,
+        "misses": 772,
+        "error_breakdown": {
+          "vowel_length_or_matra": 303,
+          "schwa_or_halant": 27,
+          "nasal_or_nukta": 23,
+          "consonant_or_other": 419
+        }
+      }
+    },
+    "test_en2indic_beam_only": {
+      "hi": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.5795,
+        "top1_ci95": [
+          0.559,
+          0.6015
+        ],
+        "cer": 0.0982,
+        "misses": 841,
+        "error_breakdown": {
+          "vowel_length_or_matra": 328,
+          "schwa_or_halant": 38,
+          "nasal_or_nukta": 82,
+          "consonant_or_other": 393
+        }
+      },
+      "bn": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.5525,
+        "top1_ci95": [
+          0.5305,
+          0.5745
+        ],
+        "cer": 0.1145,
+        "misses": 895,
+        "error_breakdown": {
+          "vowel_length_or_matra": 373,
+          "schwa_or_halant": 28,
+          "nasal_or_nukta": 7,
+          "consonant_or_other": 487
+        }
+      },
+      "ta": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.6615,
+        "top1_ci95": [
+          0.6415,
+          0.6825
+        ],
+        "cer": 0.0738,
+        "misses": 677,
+        "error_breakdown": {
+          "vowel_length_or_matra": 262,
+          "schwa_or_halant": 3,
+          "nasal_or_nukta": 6,
+          "consonant_or_other": 406
+        }
+      },
+      "te": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.725,
+        "top1_ci95": [
+          0.705,
+          0.745
+        ],
+        "cer": 0.0531,
+        "misses": 550,
+        "error_breakdown": {
+          "vowel_length_or_matra": 276,
+          "schwa_or_halant": 13,
+          "nasal_or_nukta": 1,
+          "consonant_or_other": 260
+        }
+      },
+      "mr": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.617,
+        "top1_ci95": [
+          0.596,
+          0.6385
+        ],
+        "cer": 0.0884,
+        "misses": 766,
+        "error_breakdown": {
+          "vowel_length_or_matra": 298,
+          "schwa_or_halant": 24,
+          "nasal_or_nukta": 23,
+          "consonant_or_other": 421
+        }
+      }
+    },
+    "test_en2indic_final": {
+      "hi": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.6695,
+        "top1_ci95": [
+          0.65,
+          0.6905
+        ],
+        "cer": 0.0793,
+        "misses": 661,
+        "error_breakdown": {
+          "vowel_length_or_matra": 233,
+          "schwa_or_halant": 21,
+          "nasal_or_nukta": 79,
+          "consonant_or_other": 328
+        }
+      },
+      "bn": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.691,
+        "top1_ci95": [
+          0.671,
+          0.712
+        ],
+        "cer": 0.0825,
+        "misses": 618,
+        "error_breakdown": {
+          "vowel_length_or_matra": 244,
+          "schwa_or_halant": 20,
+          "nasal_or_nukta": 6,
+          "consonant_or_other": 348
+        }
+      },
+      "ta": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.738,
+        "top1_ci95": [
+          0.7185,
+          0.7575
+        ],
+        "cer": 0.0641,
+        "misses": 524,
+        "error_breakdown": {
+          "vowel_length_or_matra": 176,
+          "schwa_or_halant": 2,
+          "nasal_or_nukta": 7,
+          "consonant_or_other": 339
+        }
+      },
+      "te": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.8205,
+        "top1_ci95": [
+          0.8035,
+          0.8375
+        ],
+        "cer": 0.0361,
+        "misses": 359,
+        "error_breakdown": {
+          "vowel_length_or_matra": 169,
+          "schwa_or_halant": 8,
+          "nasal_or_nukta": 1,
+          "consonant_or_other": 181
+        }
+      },
+      "mr": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.7135,
+        "top1_ci95": [
+          0.694,
+          0.7335
+        ],
+        "cer": 0.0696,
+        "misses": 573,
+        "error_breakdown": {
+          "vowel_length_or_matra": 200,
+          "schwa_or_halant": 21,
+          "nasal_or_nukta": 30,
+          "consonant_or_other": 322
+        }
+      }
+    },
+    "test_indic2en_unchanged": {
+      "hi": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.625,
+        "top1_ci95": [
+          0.6045,
+          0.6465
+        ],
+        "cer": 0.082,
+        "misses": 750,
+        "error_breakdown": {
+          "vowel_length_or_matra": 182,
+          "schwa_or_halant": 243,
+          "nasal_or_nukta": 6,
+          "consonant_or_other": 319
+        }
+      },
+      "bn": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.507,
+        "top1_ci95": [
+          0.484,
+          0.529
+        ],
+        "cer": 0.1342,
+        "misses": 986,
+        "error_breakdown": {
+          "vowel_length_or_matra": 336,
+          "schwa_or_halant": 174,
+          "nasal_or_nukta": 5,
+          "consonant_or_other": 471
+        }
+      },
+      "ta": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.5375,
+        "top1_ci95": [
+          0.516,
+          0.56
+        ],
+        "cer": 0.0872,
+        "misses": 925,
+        "error_breakdown": {
+          "vowel_length_or_matra": 106,
+          "schwa_or_halant": 96,
+          "nasal_or_nukta": 4,
+          "consonant_or_other": 719
+        }
+      },
+      "te": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.649,
+        "top1_ci95": [
+          0.628,
+          0.6695
+        ],
+        "cer": 0.0575,
+        "misses": 702,
+        "error_breakdown": {
+          "vowel_length_or_matra": 169,
+          "schwa_or_halant": 171,
+          "nasal_or_nukta": 16,
+          "consonant_or_other": 346
+        }
+      },
+      "mr": {
+        "n_unique_words": 2000,
+        "top1_accuracy": 0.6255,
+        "top1_ci95": [
+          0.604,
+          0.6465
+        ],
+        "cer": 0.086,
+        "misses": 749,
+        "error_breakdown": {
+          "vowel_length_or_matra": 223,
+          "schwa_or_halant": 221,
+          "nasal_or_nukta": 10,
+          "consonant_or_other": 295
+        }
+      }
+    },
+    "uncached_cpu_latency_ms": {
+      "en2indic_single_word_ms": {
+        "p50": 37.721,
+        "p95": 64.715
+      },
+      "indic2en_single_word_ms": {
+        "p50": 37.945,
+        "p95": 55.213
+      },
+      "en2indic_6word_sentence_ms": {
+        "p50": 120.233,
+        "p95": 175.493
+      }
+    }
   }
 }

@@ -141,6 +141,26 @@ POST /chat (or /predict)
 
 ---
 
+### 4.6 Phase 4: Lexicon Rescoring & Hinglish Overrides (`artifacts/xlit_metadata.json`)
+
+- **Validation Tuning (`1,000` Aksharantar `*_valid.json` words/lang, no overrides):** Swept `beam ∈ {4, 8}`, `alpha ∈ {0.5, 0.7, 0.8, 0.9, 0.95}`, `top_k ∈ {50k, 100k, 200k}` (`30` configs total).
+  - Best `beam=4`: `alpha=0.9, top_k=200k` → **`0.7564`** mean valid accuracy (vs `0.6772` no-rescore).
+  - Best `beam=8`: `alpha=0.95, top_k=200k` → **`0.7666`** mean valid accuracy (`+1.02` pts over `beam=4`, meeting the `>= 1.0` pt criterion; vs `0.6762` no-rescore).
+  - Per-language validation check enabled rescoring for all 5 languages (`hi`, `bn`, `ta`, `te`, `mr`).
+- **Held-Out Test (`2,000` Aksharantar `*_test.json` words/lang, overrides excluded):**
+
+| Language | Baseline (`beam=4`, no rescore) | Beam-Only (`beam=8`, no rescore) | Final (`beam=8` + rescore, 95% CI) | Baseline CER | Final CER | `indic2en` (unchanged) |
+| :---: | :---: | :---: | :--- | ---: | ---: | :---: |
+| `hi` | 0.5775 | 0.5795 | **0.6695** `[0.6500, 0.6905]` | 0.0990 | **0.0793** | 0.6250 |
+| `bn` | 0.5575 | 0.5525 | **0.6910** `[0.6710, 0.7120]` | 0.1126 | **0.0825** | 0.5070 |
+| `ta` | 0.6620 | 0.6615 | **0.7380** `[0.7185, 0.7575]` | 0.0733 | **0.0641** | 0.5375 |
+| `te` | 0.7250 | 0.7250 | **0.8205** `[0.8035, 0.8375]` | 0.0530 | **0.0361** | 0.6490 |
+| `mr` | 0.6140 | 0.6170 | **0.7135** `[0.6940, 0.7335]` | 0.0874 | **0.0696** | 0.6255 |
+
+- **Latency & Lazy Lexicon Memory:** Uncached `en2indic` CPU latency: single-word `p50 37.721 ms / p95 64.715 ms`, 6-word sentence `p50 120.233 ms / p95 175.493 ms` (`indic2en` `p50 37.945 ms / p95 55.213 ms`). Local Windows `uvicorn` RSS after `/health` + 5 `/transliterate` calls (one per language): **`183.48 → 195.30 MB`** before Phase 4 vs. **`184.10 → 343.88 MB`** after lazily loading all five 200k lexicons (`+148.58 MB` worst-case; well within `512 MB`).
+
+---
+
 ## 5. Verification, Security & Limitations
 
 - **Quality Gates (verified on `dce014a`):** `ruff check .` (`All checks passed!`), `ruff format --check .` (`41 files already formatted`), and `pytest -v` (**`67 passed`**, `0` failed, `0` skipped in `5m 07s`) covering UI isolation, `/admin` auth fail-closed cookie flow, Redis RW probes & native/Roman negation guards across all 5 languages, pure-NumPy LID parity, CT2 IndicXlit end-to-end tests, and 384-d/768-d dual-backend isolation.

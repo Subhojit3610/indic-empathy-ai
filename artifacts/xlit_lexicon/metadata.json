@@ -1,0 +1,49 @@
+{
+  "source_url": "https://github.com/AI4Bharat/IndicXlit/releases/download/v1.0/word_prob_dicts.zip",
+  "top_k": 200000,
+  "built_at_utc": "2026-12-13T17:17:39.933083+00:00",
+  "total_build_seconds": 12.5,
+  "license": "derived from AI4Bharat IndicXlit v1.0 word_prob_dicts (MIT); see the IndicXlit repo",
+  "languages": {
+    "hi": {
+      "member": "word_prob_dicts/hi_word_prob_dict.json",
+      "entries": 200000,
+      "file": "hi.tsv.gz",
+      "size_bytes": 1395680,
+      "size_mb": 1.396,
+      "build_seconds": 2.28
+    },
+    "bn": {
+      "member": "word_prob_dicts/bn_word_prob_dict.json",
+      "entries": 200000,
+      "file": "bn.tsv.gz",
+      "size_bytes": 1422969,
+      "size_mb": 1.423,
+      "build_seconds": 2.53
+    },
+    "ta": {
+      "member": "word_prob_dicts/ta_word_prob_dict.json",
+      "entries": 200000,
+      "file": "ta.tsv.gz",
+      "size_bytes": 1476068,
+      "size_mb": 1.476,
+      "build_seconds": 2.64
+    },
+    "te": {
+      "member": "word_prob_dicts/te_word_prob_dict.json",
+      "entries": 200000,
+      "file": "te.tsv.gz",
+      "size_bytes": 1527264,
+      "size_mb": 1.527,
+      "build_seconds": 2.65
+    },
+    "mr": {
+      "member": "word_prob_dicts/mr_word_prob_dict.json",
+      "entries": 200000,
+      "file": "mr.tsv.gz",
+      "size_bytes": 1453326,
+      "size_mb": 1.453,
+      "build_seconds": 2.38
+    }
+  }
+}

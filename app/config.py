@@ -57,8 +57,13 @@ class Settings(BaseSettings):
     xlit_en2indic_dir: str = "artifacts/xlit_en2indic_ct2"
     xlit_indic2en_dir: str = "artifacts/xlit_indic2en_ct2"
     xlit_metadata_path: str = "artifacts/xlit_metadata.json"
-    xlit_beam_size: int = Field(default=4, ge=1, le=8)
+    xlit_beam_size: int = Field(default=8, ge=1, le=8)
     xlit_intra_threads: int = Field(default=2, ge=1, le=8)
+    xlit_rescore: bool = True
+    xlit_rescore_alpha: float = Field(default=0.95, ge=0.0, le=1.0)
+    xlit_rescore_languages: str = "hi,bn,ta,te,mr"
+    xlit_lexicon_dir: str = "artifacts/xlit_lexicon"
+    xlit_overrides_dir: str = "artifacts/xlit_overrides"
 
     # Timeouts & Observability
     http_timeout_seconds: float = Field(default=20.0, gt=0.5, le=60.0)

@@ -74,7 +74,7 @@ class TransliterateRequest(BaseModel):
     source_script: Literal["Devanagari", "Bengali", "Tamil", "Telugu", "Latin"]
     target_script: Literal["Devanagari", "Bengali", "Tamil", "Telugu", "Latin"]
     language: Literal["hi", "bn", "ta", "te", "mr"] | None = None
-    beam_size: int | None = Field(default=None, ge=1, le=4)
+    beam_size: int | None = Field(default=None, ge=1, le=8)
 
     @field_validator("text")
     @classmethod
@@ -147,6 +147,8 @@ class HealthResponse(BaseModel):
     lid_version: str | None = None
     transliterator_loaded: bool = False
     transliterator_version: str | None = None
+    rescore: bool = False
+    lexicon_languages_loaded: list[str] = Field(default_factory=list)
     embedding_backend: str = "gemini"
     local_encoder_loaded: bool = False
     redis_configured: bool

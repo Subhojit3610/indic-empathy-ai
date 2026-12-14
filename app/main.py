@@ -181,6 +181,9 @@ def create_app(
                     vocab_path=cfg.lid_vocab_path,
                     metadata_path=cfg.lid_metadata_path,
                 )
+                rescore_langs = [
+                    lang.strip() for lang in cfg.xlit_rescore_languages.split(",") if lang.strip()
+                ]
                 transliterator = IndicTransliterator(
                     en2indic_dir=cfg.xlit_en2indic_dir,
                     indic2en_dir=cfg.xlit_indic2en_dir,
@@ -188,6 +191,11 @@ def create_app(
                     enabled=cfg.xlit_enabled,
                     beam_size=cfg.xlit_beam_size,
                     intra_threads=cfg.xlit_intra_threads,
+                    rescore=cfg.xlit_rescore,
+                    rescore_alpha=cfg.xlit_rescore_alpha,
+                    rescore_languages=rescore_langs,
+                    lexicon_dir=cfg.xlit_lexicon_dir,
+                    overrides_dir=cfg.xlit_overrides_dir,
                 )
                 cache = SemanticCache(
                     redis_url=cfg.upstash_redis_rest_url,
@@ -354,6 +362,8 @@ def create_app(
             lid_version=language_detector.model_version,
             transliterator_loaded=transliterator.is_loaded,
             transliterator_version=transliterator.model_version,
+            rescore=transliterator.rescore_enabled,
+            lexicon_languages_loaded=transliterator.lexicon_languages_loaded,
             embedding_backend=request.app.state.embedding_backend,
             local_encoder_loaded=request.app.state.local_encoder_loaded,
             redis_configured=cache.enabled,

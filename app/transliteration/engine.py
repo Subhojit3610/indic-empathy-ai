@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import gzip
 import json
+import logging
+import math
 import re
 import threading
 from collections import OrderedDict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -34,9 +38,55 @@ LANG_TO_NATIVE_SCRIPT: dict[str, str] = {
 }
 
 _URL_OR_ASCII_WORD_RE = re.compile(r"(https?://\S+|www\.\S+|[A-Za-z]+)")
+_REPEAT_3PLUS_RE = re.compile(r"([a-z])\1{2,}")
 _JOINERS = frozenset({"\u200c", "\u200d"})
+logger = logging.getLogger(__name__)
 
 ProviderName = Literal["indicxlit_ct2", "noop", "gemini_fallback"]
+
+
+def normalize_roman_word(word: str) -> str:
+    """Lowercase a Romanized word and collapse 3+ consecutive letters down to 2."""
+    return _REPEAT_3PLUS_RE.sub(r"\1\1", word.lower())
+
+
+def rescore_candidates(
+    candidates: list[str],
+    model_scores: list[float],
+    lexicon: dict[str, float] | None,
+    alpha: float = 0.9,
+) -> str:
+    """Re-rank n-best IndicXlit candidates using normalized log-probs and lexicon frequencies."""
+    if not candidates:
+        return ""
+    if lexicon is None:
+        return candidates[0]
+
+    lex_weights = [lexicon.get(cand) for cand in candidates]
+    lex_sum = sum(w for w in lex_weights if w is not None and w > 0.0)
+    if lex_sum <= 0.0:
+        return candidates[0]
+
+    scores = model_scores[: len(candidates)]
+    if len(scores) < len(candidates):
+        scores = list(scores) + [0.0] * (len(candidates) - len(scores))
+    max_s = max(scores)
+    exps = [math.exp(s - max_s) for s in scores]
+    exp_sum = sum(exps) or 1.0
+
+    best_cand = candidates[0]
+    best_score = -1.0
+    for cand, exp_s, lex_w in zip(candidates, exps, lex_weights, strict=True):
+        if lex_w is None or lex_w <= 0.0:
+            continue
+        p_model = exp_s / exp_sum
+        p_lex = lex_w / lex_sum
+        final_score = alpha * p_model + (1.0 - alpha) * p_lex
+        # Strict > preserves original model rank on exact ties.
+        if final_score > best_score:
+            best_score = final_score
+            best_cand = cand
+    return best_cand
 
 
 @dataclass(frozen=True)
@@ -147,6 +197,13 @@ class IndicTransliterator:
         beam_size: int = 4,
         intra_threads: int = 2,
         cache_maxsize: int = 4096,
+        rescore: bool = True,
+        rescore_alpha: float = 0.9,
+        rescore_languages: Iterable[str] | None = None,
+        lexicon_dir: str | Path = "artifacts/xlit_lexicon",
+        lexicon_top_k: int | None = None,
+        overrides_dir: str | Path = "artifacts/xlit_overrides",
+        overrides_enabled: bool = True,
     ) -> None:
         self._en2indic_dir = Path(en2indic_dir)
         self._indic2en_dir = Path(indic2en_dir)
@@ -155,12 +212,26 @@ class IndicTransliterator:
         self._default_beam = beam_size
         self._intra_threads = intra_threads
         self._cache_maxsize = cache_maxsize
+        self._rescore = rescore
+        self._rescore_alpha = rescore_alpha
+        self._rescore_languages = (
+            frozenset(rescore_languages)
+            if rescore_languages is not None
+            else frozenset(SUPPORTED_XLIT_LANGUAGES)
+        )
+        self._lexicon_dir = Path(lexicon_dir)
+        self._lexicon_top_k = lexicon_top_k
+        self._overrides_dir = Path(overrides_dir)
+        self._overrides_enabled = overrides_enabled
 
         self._en2indic: ctranslate2.Translator | None = None
         self._indic2en: ctranslate2.Translator | None = None
         self._loaded = False
         self._version = "unavailable"
-        self._word_cache: OrderedDict[tuple[str, str, int, str], str] = OrderedDict()
+        self._word_cache: OrderedDict[tuple[str, str, int, bool, bool, str], str] = OrderedDict()
+        self._lexicons: dict[str, dict[str, float] | None] = {}
+        self._overrides: dict[str, dict[str, str]] = {}
+        self._missing_lexicons_warned: set[str] = set()
         self._lock = threading.Lock()
 
         self._load()
@@ -191,9 +262,13 @@ class IndicTransliterator:
         )
         if self._metadata_path.exists():
             meta = json.loads(self._metadata_path.read_text(encoding="utf-8"))
-            self._version = str(meta.get("model_version", "indicxlit-v1.0-ct2-int8"))
+            base_version = str(meta.get("model_version", "indicxlit-v1.0-ct2-int8"))
         else:
-            self._version = "indicxlit-v1.0-ct2-int8"
+            base_version = "indicxlit-v1.0-ct2-int8"
+        if self._rescore and "+lexrescore" not in base_version:
+            self._version = f"{base_version}+lexrescore"
+        else:
+            self._version = base_version
         self._loaded = True
 
     @property
@@ -204,12 +279,82 @@ class IndicTransliterator:
     def model_version(self) -> str:
         return self._version
 
+    @property
+    def rescore_enabled(self) -> bool:
+        return self._rescore
+
+    @property
+    def lexicon_languages_loaded(self) -> list[str]:
+        with self._lock:
+            return sorted(lang for lang, lex in self._lexicons.items() if lex is not None)
+
+    def _get_overrides_locked(self, language: str) -> dict[str, str]:
+        if language in self._overrides:
+            return self._overrides[language]
+        path = self._overrides_dir / f"{language}.json"
+        if not path.exists():
+            self._overrides[language] = {}
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            raw = data.get("overrides", {})
+            mapping = {
+                str(k).lower(): str(v)
+                for k, v in raw.items()
+                if isinstance(k, str) and isinstance(v, str)
+            }
+        except (OSError, json.JSONDecodeError) as exc:
+            logger.warning("Failed to load xlit overrides for '%s' (%s).", language, exc)
+            mapping = {}
+        self._overrides[language] = mapping
+        return mapping
+
+    def _get_lexicon_locked(self, language: str) -> dict[str, float] | None:
+        if language in self._lexicons:
+            return self._lexicons[language]
+        path = self._lexicon_dir / f"{language}.tsv.gz"
+        if not path.exists():
+            if language not in self._missing_lexicons_warned:
+                logger.warning(
+                    "Transliteration lexicon missing for '%s' at %s; falling back to model top-1.",
+                    language,
+                    path,
+                )
+                self._missing_lexicons_warned.add(language)
+            self._lexicons[language] = None
+            return None
+        lex: dict[str, float] = {}
+        try:
+            with gzip.open(path, "rt", encoding="utf-8") as fh:
+                for line in fh:
+                    parts = line.rstrip("\r\n").split("\t")
+                    if len(parts) != 2:
+                        continue
+                    word, prob_str = parts
+                    lex[word] = float(prob_str)
+                    if self._lexicon_top_k is not None and len(lex) >= self._lexicon_top_k:
+                        break
+        except (OSError, ValueError) as exc:
+            logger.warning(
+                "Failed to load transliteration lexicon for '%s' (%s); falling back to top-1.",
+                language,
+                exc,
+            )
+            self._lexicons[language] = None
+            return None
+        self._lexicons[language] = lex
+        return lex
+
     def _translate_words_batch(
         self,
         direction: Literal["en2indic", "indic2en"],
         words: list[str],
         language: str,
         beam_size: int,
+        *,
+        rescore: bool | None = None,
+        rescore_alpha: float | None = None,
+        use_overrides: bool | None = None,
     ) -> dict[str, str]:
         if not words:
             return {}
@@ -218,14 +363,40 @@ class IndicTransliterator:
         if translator is None:
             raise RuntimeError("CTranslate2 translator is not loaded")
 
+        use_rescore = (
+            (self._rescore if rescore is None else rescore)
+            and direction == "en2indic"
+            and language in self._rescore_languages
+        )
+        effective_alpha = self._rescore_alpha if rescore_alpha is None else rescore_alpha
+        apply_overrides = (
+            self._overrides_enabled if use_overrides is None else use_overrides
+        ) and direction == "en2indic"
+
         results: dict[str, str] = {}
         missing_inputs: list[str] = []
-        missing_keys: list[tuple[str, str, int, str]] = []
+        missing_keys: list[tuple[str, str, int, bool, bool, str]] = []
+        lexicon: dict[str, float] | None = None
 
         with self._lock:
+            overrides = self._get_overrides_locked(language) if apply_overrides else {}
+            if use_rescore:
+                lexicon = self._get_lexicon_locked(language)
+            effective_rescore = use_rescore and lexicon is not None
+
             for w in words:
-                norm_w = w.lower() if direction == "en2indic" else w
-                cache_key = (direction, language, beam_size, norm_w)
+                norm_w = normalize_roman_word(w) if direction == "en2indic" else w
+                if apply_overrides and norm_w in overrides:
+                    results[norm_w] = overrides[norm_w]
+                    continue
+                cache_key = (
+                    direction,
+                    language,
+                    beam_size,
+                    effective_rescore,
+                    apply_overrides,
+                    norm_w,
+                )
                 cached = self._word_cache.get(cache_key)
                 if cached is not None:
                     self._word_cache.move_to_end(cache_key)
@@ -237,16 +408,30 @@ class IndicTransliterator:
         if missing_inputs:
             lang_tag = f"__{language}__"
             tokenized = [[lang_tag, *list(w)] for w in missing_inputs]
+            num_hyp = beam_size if effective_rescore else 1
             batch_out = translator.translate_batch(
                 tokenized,
                 beam_size=beam_size,
+                num_hypotheses=num_hyp,
+                return_scores=True,
                 max_decoding_length=64,
             )
             with self._lock:
                 for norm_w, cache_key, hyp_res in zip(
                     missing_inputs, missing_keys, batch_out, strict=True
                 ):
-                    pred = "".join(hyp_res.hypotheses[0]) if hyp_res.hypotheses else norm_w
+                    if hyp_res.hypotheses:
+                        cands = ["".join(h) for h in hyp_res.hypotheses]
+                        if effective_rescore and lexicon is not None:
+                            scores = [float(s) for s in getattr(hyp_res, "scores", [])]
+                            pred = (
+                                rescore_candidates(cands, scores, lexicon, alpha=effective_alpha)
+                                or norm_w
+                            )
+                        else:
+                            pred = cands[0]
+                    else:
+                        pred = norm_w
                     results[norm_w] = pred
                     self._word_cache[cache_key] = pred
                     self._word_cache.move_to_end(cache_key)
@@ -263,6 +448,9 @@ class IndicTransliterator:
         target_script: str,
         language: str | None = None,
         beam_size: int | None = None,
+        rescore: bool | None = None,
+        rescore_alpha: float | None = None,
+        use_overrides: bool | None = None,
     ) -> TransliterationResult:
         """Transliterate words in `source_script` into `target_script` preserving non-words."""
         started = perf_counter()
@@ -300,11 +488,19 @@ class IndicTransliterator:
                 latency_ms=round((perf_counter() - started) * 1000.0, 3),
             )
 
-        mapping = self._translate_words_batch(direction, words, resolved_lang, beam)
+        mapping = self._translate_words_batch(
+            direction,
+            words,
+            resolved_lang,
+            beam,
+            rescore=rescore,
+            rescore_alpha=rescore_alpha,
+            use_overrides=use_overrides,
+        )
         out_parts: list[str] = []
         for tok, is_word in spans:
             if is_word:
-                lookup_key = tok.lower() if direction == "en2indic" else tok
+                lookup_key = normalize_roman_word(tok) if direction == "en2indic" else tok
                 out_parts.append(mapping.get(lookup_key, tok))
             else:
                 out_parts.append(tok)
